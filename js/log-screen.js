@@ -8,7 +8,7 @@ import { roundValue } from './format.js';
 import { arrivingEntries, fadeOutEntries, leavingEntries, revealEntries, revealNewest } from './history.js';
 import { onHoldStep } from './hold-step.js';
 import { DECIMAL, INTEGER, bindNumberInput, stepInput } from './number-field.js';
-import { initRpePicker, renderRpePicker, rpeActions } from './rpe-picker.js';
+import { NO_RPE, formatRpe, stepRpe } from './rpe.js';
 import { setHistoryHtml, variantOf } from './set-history.js';
 import { getSettings, updateSettings } from './settings.js';
 import { getChosenVariant, notes, saveChosenVariant, sets } from './store.js';
@@ -24,6 +24,7 @@ const stopwatch = createStopwatch({ id: 'stopwatch', name: 'stopwatch', storageK
 
 const controls = document.getElementById('log-controls');
 const inputs = { reps: document.getElementById('reps'), weight: document.getElementById('weight') };
+const rpeOutput = document.getElementById('rpe');
 const logButton = document.getElementById('log-button');
 const saveButton = document.getElementById('save-button');
 const historyEl = document.getElementById('history-list');
@@ -33,10 +34,15 @@ const analysisLink = document.getElementById('analysis-link');
 let selected = sets.getEntries().at(-1)?.exercise;
 let selectedVariant = variantFor(selected);
 let editedVariant = '';
-let rpe = '';
-let editedRpe = '';
+let rpe = NO_RPE;
 
 const isEditing = () => editor.editingId() !== null;
+
+const steppers = {
+  reps: (steps) => stepInput(inputs.reps, FIELDS.reps, steps),
+  weight: (steps) => stepInput(inputs.weight, FIELDS.weight, steps),
+  rpe: (steps) => showRpe(stepRpe(rpe, steps)),
+};
 
 const editor = createEntryEditor(sets, {
   logButton,
@@ -49,17 +55,14 @@ const editor = createEntryEditor(sets, {
 const actions = {
   ...editor.actions,
   ...stopwatch.actions,
-  ...rpeActions(selectRpe),
   step: ({ field, steps }, size = 1) => {
-    stepInput(inputs[field], FIELDS[field], Number(steps) * size);
+    steppers[field](Number(steps) * size);
     updateSaveButtons();
   },
   log: () => {
     const set = readSet();
     if (!set) return;
-    const entry = { exercise: currentExercise(), variant: currentVariant(), ...set, rpe };
-    rpe = '';
-    sets.add(entry);
+    sets.add({ exercise: currentExercise(), variant: currentVariant(), ...set });
     stopwatch.update(restartAfterLog);
     revealNewest(historyEl, sets.getEntries().at(-1));
   },
@@ -71,7 +74,6 @@ export function initLog() {
   initExercisePicker(selectExercise);
   initVariantPicker(selectVariant);
   initExerciseNote();
-  initRpePicker();
   fillForm(lastSetOf(currentExercise()) ?? EMPTY_SET);
   onAction([controls, historyEl, allVariantsToggle], actions);
   onHoldStep(controls, actions.step);
@@ -84,7 +86,6 @@ export function renderLog() {
   renderExercisePicker(exercise);
   renderExerciseNote(exercise);
   renderVariantPicker(exercise, isEditing() ? editedVariant : currentVariant());
-  renderRpePicker(isEditing() ? editedRpe : rpe);
   editor.render();
   updateSaveButtons();
   const exerciseSets = sets.getEntries().filter((entry) => entry.exercise === exercise);
@@ -138,7 +139,6 @@ export function showExercise(exercise) {
 function selectExercise(exercise) {
   selected = exercise;
   selectedVariant = variantFor(exercise);
-  rpe = '';
   editor.stopEditing();
   fillForm(lastSetOfVariant(exercise, selectedVariant) ?? lastSetOf(exercise) ?? EMPTY_SET);
   renderLog();
@@ -155,12 +155,6 @@ function selectVariant(variant) {
   renderLog();
 }
 
-function selectRpe(value) {
-  if (isEditing()) editedRpe = value;
-  else rpe = value;
-  renderLog();
-}
-
 function variantFor(exercise) {
   const chosen = getChosenVariant(exercise);
   return allVariants(exercise).includes(chosen) ? chosen : variantOf(lastSetOf(exercise));
@@ -174,26 +168,32 @@ function lastSetOfVariant(exercise, variant) {
   return sets.getEntries().findLast((entry) => entry.exercise === exercise && variantOf(entry) === variant);
 }
 
-function fillForm({ reps, weight }) {
+function fillForm({ reps, weight, rpe: setRpe = NO_RPE }) {
   inputs.reps.value = reps;
   inputs.weight.value = roundValue(weight);
+  showRpe(setRpe);
+}
+
+function showRpe(value) {
+  rpe = value;
+  rpeOutput.textContent = formatRpe(rpe);
+  rpeOutput.classList.toggle('is-empty', rpe === NO_RPE);
 }
 
 function fillEditedSet(entry) {
   editedVariant = variantOf(entry);
-  editedRpe = entry.rpe ?? '';
   fillForm(entry);
 }
 
 function readSet() {
   const reps = FIELDS.reps.parse(inputs.reps.value);
   const weight = FIELDS.weight.parse(inputs.weight.value);
-  return reps > 0 && weight >= 0 ? { reps, weight } : null;
+  return reps > 0 && weight >= 0 ? { reps, weight, rpe } : null;
 }
 
 function readEditedSet() {
   const set = readSet();
-  return set && { variant: editedVariant, rpe: editedRpe, ...set };
+  return set && { variant: editedVariant, ...set };
 }
 
 function updateSaveButtons() {

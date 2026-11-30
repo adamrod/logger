@@ -170,35 +170,44 @@ test('saving an edited set updates it and leaves edit mode', () => {
   assertEqual(element('log-button').hidden, false, 'log button after saving');
 });
 
-test('a logged set keeps the chosen RPE, and the next set starts without one', () => {
+test('RPE starts empty, steps through whole numbers, and steps back down to empty', () => {
   openScreens();
-  click('exercise-picker', { action: 'add', name: 'Bench press' });
-  element('reps').value = '5';
-  element('weight').value = '80';
-  click('log-controls', { action: 'rpe-toggle' });
-  assertEqual(element('rpe-menu').hidden, false, 'menu open');
-  click('log-controls', { action: 'rpe', rpe: '8.5' });
-  assertEqual([element('rpe-menu').hidden, element('rpe-value').textContent], [true, '8.5'], 'picked');
-  click('log-controls', { action: 'log' });
-  click('log-controls', { action: 'log' });
-  assertEqual(sets.getEntries().slice(-2).map((entry) => entry.rpe), [8.5, '']);
-  assertEqual(element('rpe-value').textContent, '–', 'after logging');
+  click('exercise-picker', { action: 'add', name: 'Overhead press' });
+  const shown = [element('rpe').textContent];
+  click('log-controls', { action: 'step', field: 'rpe', steps: '1' });
+  shown.push(element('rpe').textContent);
+  click('log-controls', { action: 'step', field: 'rpe', steps: '1' });
+  shown.push(element('rpe').textContent);
+  click('log-controls', { action: 'step', field: 'rpe', steps: '-1' });
+  click('log-controls', { action: 'step', field: 'rpe', steps: '-1' });
+  shown.push(element('rpe').textContent);
+  assertEqual(shown, ['–', '6', '7', '–']);
 });
 
-test('editing a set changes or clears its RPE without touching the RPE for the next set', () => {
+test('the RPE of the last set of an exercise is offered again for the next set', () => {
+  openScreens();
+  sets.add({ exercise: 'Bench press', reps: 5, weight: 80, rpe: 8 });
+  sets.add({ exercise: 'Pendlay row', reps: 8, weight: 60 });
+  click('exercise-picker', { action: 'pick', name: 'Bench press' });
+  assertEqual(element('rpe').textContent, '8', 'remembered');
+  click('log-controls', { action: 'step', field: 'rpe', steps: '1' });
+  click('log-controls', { action: 'log' });
+  assertEqual([sets.getEntries().at(-1).rpe, element('rpe').textContent], [9, '9'], 'logged and kept');
+  click('exercise-picker', { action: 'pick', name: 'Pendlay row' });
+  assertEqual(element('rpe').textContent, '–', 'exercise without RPE');
+});
+
+test('editing a set changes or clears its RPE', () => {
   openScreens();
   sets.add({ exercise: 'Bench press', reps: 5, weight: 80, rpe: 8 });
   const { timestamp } = sets.getEntries().at(-1);
   const edited = () => sets.getEntries().find((entry) => entry.timestamp === timestamp).rpe;
-  click('exercise-picker', { action: 'pick', name: 'Bench press' });
-  click('log-controls', { action: 'rpe', rpe: '7' });
   click('history-list', { action: 'edit', id: timestamp });
-  assertEqual(element('rpe-value').textContent, '8', 'while editing');
-  click('log-controls', { action: 'rpe', rpe: '9.5' });
+  click('log-controls', { action: 'step', field: 'rpe', steps: '1' });
   click('log-controls', { action: 'save' });
-  assertEqual([edited(), element('rpe-value').textContent], [9.5, '7'], 'changed');
+  assertEqual(edited(), 9, 'changed');
   click('history-list', { action: 'edit', id: timestamp });
-  click('log-controls', { action: 'rpe', rpe: '' });
+  click('log-controls', { action: 'step', field: 'rpe', steps: '-5' });
   click('log-controls', { action: 'save' });
   assertEqual(edited(), '', 'cleared');
 });

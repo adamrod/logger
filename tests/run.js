@@ -12,6 +12,7 @@ import './body-weight-goal.test.js';
 import './body-weight-trend.test.js';
 import './line-chart.test.js';
 import './set-history.test.js';
+import './rpe.test.js';
 import './day-summary.test.js';
 import './screens.test.js';
 import './climbing.test.js';
