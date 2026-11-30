@@ -12,8 +12,8 @@ const EMPTY_LIST = { added: [], removed: [] };
 
 export const sets = createEntryLog({
   file: 'data.csv',
-  columns: ['timestamp', 'exercise', 'variant', 'reps', 'weight'],
-  numbers: ['reps', 'weight'],
+  columns: ['timestamp', 'exercise', 'variant', 'reps', 'weight', 'rpe'],
+  numbers: ['reps', 'weight', 'rpe'],
   keys: { entries: 'logger.v2.entries.csv', sync: 'logger.v2.sync' },
 });
 

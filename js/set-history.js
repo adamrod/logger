@@ -50,10 +50,12 @@ export function setRowHtml({ variant, sets }, view) {
 
 const recordHtml = (isRecord) => (isRecord ? '<span class="set-record">PR</span>' : '');
 
+const rpeHtml = (rpe) => (rpe ? `<span class="set-rpe">@${rpe}</span>` : '');
+
 function chipHtml(set, { isUnsynced, editingId, records }) {
   const isRecord = records.has(set);
   const description = isRecord ? `${describeSet(set)}, personal record` : describeSet(set);
-  const content = `${setChipText(set)}${recordHtml(isRecord)}${unsyncedHtml(set, isUnsynced)}`;
+  const content = `${setChipText(set)}${recordHtml(isRecord)}${rpeHtml(set.rpe)}${unsyncedHtml(set, isUnsynced)}`;
   return `
     <li><button type="button" class="set-chip" ${editAttributes(set, description, editingId)}>${content}</button></li>`;
 }

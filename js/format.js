@@ -23,7 +23,7 @@ export const roundToTenth = (value) => Math.round(value * 10) / 10;
 
 export const formatSet = ({ reps, weight }) => `${reps} × ${roundValue(weight)}`;
 
-export const describeSet = (set) => [set.variant, formatSet(set)].filter(Boolean).join(' · ');
+export const describeSet = (set) => [set.variant, formatSet(set), set.rpe && `RPE ${set.rpe}`].filter(Boolean).join(' · ');
 
 export const formatTime = (date) => TIME.format(date);
 

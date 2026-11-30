@@ -67,3 +67,9 @@ test('a personal record shows PR inside its own chip and says so in its label', 
   const marked = chips.map((chip) => [chip.includes('<span class="set-record">PR</span></button>'), chip.includes(', personal record,')]);
   assertEqual(marked, [[true, true], [false, false], [false, false]]);
 });
+
+test('a set with an RPE shows it after the set and in its label, a set without one shows nothing', () => {
+  const [rated, unrated] = historyOf([{ ...set(at(30, 7), '', 5), rpe: 8.5 }, set(at(30, 8), '', 6)], '').split('<li>').slice(1);
+  assertEqual([rated.includes('<span class="set-rpe">@8.5</span>'), rated.includes('· RPE 8.5')], [true, true], 'with RPE');
+  assertEqual([unrated.includes('set-rpe'), unrated.includes('RPE')], [false, false], 'without RPE');
+});

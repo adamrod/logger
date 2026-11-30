@@ -170,6 +170,39 @@ test('saving an edited set updates it and leaves edit mode', () => {
   assertEqual(element('log-button').hidden, false, 'log button after saving');
 });
 
+test('a logged set keeps the chosen RPE, and the next set starts without one', () => {
+  openScreens();
+  click('exercise-picker', { action: 'add', name: 'Bench press' });
+  element('reps').value = '5';
+  element('weight').value = '80';
+  click('log-controls', { action: 'rpe-toggle' });
+  assertEqual(element('rpe-menu').hidden, false, 'menu open');
+  click('log-controls', { action: 'rpe', rpe: '8.5' });
+  assertEqual([element('rpe-menu').hidden, element('rpe-value').textContent], [true, '8.5'], 'picked');
+  click('log-controls', { action: 'log' });
+  click('log-controls', { action: 'log' });
+  assertEqual(sets.getEntries().slice(-2).map((entry) => entry.rpe), [8.5, '']);
+  assertEqual(element('rpe-value').textContent, '–', 'after logging');
+});
+
+test('editing a set changes or clears its RPE without touching the RPE for the next set', () => {
+  openScreens();
+  sets.add({ exercise: 'Bench press', reps: 5, weight: 80, rpe: 8 });
+  const { timestamp } = sets.getEntries().at(-1);
+  const edited = () => sets.getEntries().find((entry) => entry.timestamp === timestamp).rpe;
+  click('exercise-picker', { action: 'pick', name: 'Bench press' });
+  click('log-controls', { action: 'rpe', rpe: '7' });
+  click('history-list', { action: 'edit', id: timestamp });
+  assertEqual(element('rpe-value').textContent, '8', 'while editing');
+  click('log-controls', { action: 'rpe', rpe: '9.5' });
+  click('log-controls', { action: 'save' });
+  assertEqual([edited(), element('rpe-value').textContent], [9.5, '7'], 'changed');
+  click('history-list', { action: 'edit', id: timestamp });
+  click('log-controls', { action: 'rpe', rpe: '' });
+  click('log-controls', { action: 'save' });
+  assertEqual(edited(), '', 'cleared');
+});
+
 test('saving an edited set without changing it still leaves edit mode', () => {
   openScreens();
   sets.add({ exercise: 'Lunges', reps: 10, weight: 0 });

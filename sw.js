@@ -1,4 +1,4 @@
-const VERSION = 127;
+const VERSION = 128;
 const CACHE = `logger-v${VERSION}`;
 const APP_SHELL = [
   './',
@@ -57,6 +57,7 @@ const APP_SHELL = [
   'js/plan-screen.js',
   'js/plan.js',
   'js/set-history.js',
+  'js/rpe-picker.js',
   'js/settings-screen.js',
   'js/settings.js',
   'js/stopwatch.js',

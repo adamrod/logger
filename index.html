@@ -92,6 +92,8 @@
           <div class="field">
             <div class="label-row">
               <label class="label" for="reps">Reps</label>
+              <button type="button" class="rpe-button is-empty" id="rpe-button" data-action="rpe-toggle" aria-haspopup="true"
+                aria-expanded="false" aria-controls="rpe-menu">RPE <span class="rpe-value" id="rpe-value">–</span></button>
             </div>
             <div class="stepper">
               <button type="button" class="step-btn" data-action="step" data-field="reps" data-steps="-1" aria-label="Decrease repetitions">−</button>
@@ -109,6 +111,7 @@
               <button type="button" class="step-btn" data-action="step" data-field="weight" data-steps="1" aria-label="Increase weight">+</button>
             </div>
           </div>
+          <div class="rpe-menu" id="rpe-menu" role="group" aria-label="RPE" hidden></div>
         </div>
         <div class="field" id="set-when-field" hidden>
           <label class="label" for="set-when">Time</label>

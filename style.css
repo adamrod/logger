@@ -279,7 +279,43 @@ li:first-child > .option-new { border-top: none; }
 .log-controls .btn { height: 48px; font-size: 16px; }
 .log-controls > .btn, .log-buttons, .edit-actions { margin-top: 4px; }
 
-.set-fields { display: flex; flex-direction: column; gap: 12px; }
+.set-fields { position: relative; display: flex; flex-direction: column; gap: 12px; }
+
+.rpe-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--muted);
+}
+.rpe-button::after { content: ''; position: absolute; inset: -8px 0 -2px -16px; }
+.rpe-button[aria-expanded="true"] { border-color: var(--muted); background: var(--fill); }
+.rpe-value { font-size: 15px; font-weight: 600; color: var(--text); }
+.rpe-button.is-empty .rpe-value { font-weight: 400; color: var(--muted); }
+
+.rpe-menu {
+  position: absolute;
+  inset: 24px 0 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+  animation: menu-in 120ms ease-out;
+}
+.rpe-option { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 18px; font-weight: 600; }
+.rpe-option[aria-pressed="true"] { border-color: var(--muted); background: var(--fill); }
+.rpe-option[data-rpe=""] { font-weight: 400; color: var(--muted); }
 
 .stepper { display: flex; gap: 8px; }
 
@@ -550,6 +586,7 @@ li:first-child > .option-new { border-top: none; }
 }
 .set-chip[aria-current="true"] { background: var(--fill); }
 .set-times { margin: 0 1px; font-weight: 400; color: var(--muted); }
+.set-rpe { margin-left: 4px; font-size: 13px; color: var(--muted); }
 .set-record { margin-left: 1px; font-size: 10px; font-weight: 600; vertical-align: 6px; color: var(--muted); }
 .set-chip .set-unsynced { position: absolute; top: 4px; right: 0; }
 
@@ -574,6 +611,7 @@ li:first-child > .option-new { border-top: none; }
 @keyframes entry-flash { 0%, 30% { opacity: 1; } }
 @keyframes entry-out { 0%, 40% { opacity: 1; } to { opacity: 0; } }
 @keyframes fill-flash { 0%, 30% { background: var(--flash); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes press { from { background: var(--divider); color: var(--text); transform: scale(0.88); } }
 @keyframes press-still { from { background: var(--divider); color: var(--text); } }
 
