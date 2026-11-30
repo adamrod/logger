@@ -126,13 +126,23 @@ test('step buttons move reps and weight by one without going below zero', () => 
 });
 
 function withFakeTimers(run) {
-  const realSetTimeout = globalThis.setTimeout;
+  const { setTimeout: realSetTimeout, clearTimeout: realClearTimeout } = globalThis;
   const timers = [];
-  globalThis.setTimeout = (callback, delay) => timers.push({ callback, delay });
+  let nextId = 0;
+  globalThis.setTimeout = (callback, delay) => {
+    nextId += 1;
+    timers.push({ id: nextId, callback, delay });
+    return nextId;
+  };
+  globalThis.clearTimeout = (id) => {
+    const index = timers.findIndex((timer) => timer.id === id);
+    if (index !== -1) timers.splice(index, 1);
+  };
   try {
     run(timers);
   } finally {
     globalThis.setTimeout = realSetTimeout;
+    globalThis.clearTimeout = realClearTimeout;
   }
 }
 
@@ -151,11 +161,22 @@ test('holding a step button repeats faster, then in fives, and letting go adds n
     callback();
     return delay;
   });
-  element('log-controls').dispatch('pointerup', hold);
+  document.dispatch('pointerup', hold);
   element('log-controls').dispatch('click', hold);
-  assertEqual(element('weight').value, '90', 'weight');
+  assertEqual([element('weight').value, timers.length], ['90', 0], 'weight and repeats left');
   assertEqual(delays.slice(0, 3).map(Math.round), [400, 200, 170], 'first delays');
   assertEqual(delays.at(-1), 100, 'fastest delay');
+}));
+
+test('a second press during a hold leaves one repeat, and lifting the finger anywhere stops it', () => withFakeTimers((timers) => {
+  openScreens();
+  const reps = stepButtonEvent('reps', '1');
+  element('log-controls').dispatch('pointerdown', reps);
+  timers.shift().callback();
+  element('log-controls').dispatch('pointerdown', stepButtonEvent('rpe', '1'));
+  assertEqual(timers.length, 1, 'repeats while held');
+  document.dispatch('touchend', reps);
+  assertEqual(timers.length, 0, 'repeats after lifting');
 }));
 
 test('saving an edited set updates it and leaves edit mode', () => {
