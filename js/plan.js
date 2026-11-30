@@ -1,24 +1,54 @@
 import { formatIsoDate, formatShortDay } from './format.js';
 
+const SESSION = /^#\s+(.*)$/;
+const PHASE = /^##\s+(.*)$/;
+const ITEM = /^(\s*)[-*]\s+(.*)$/;
+
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 
-export const addWeeks = (monday, count) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * count);
+export const addDays = (date, count) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
+
+export const addWeeks = (monday, count) => addDays(monday, 7 * count);
+
+export const weekDays = (monday) => Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+
+export const dayPath = (date) => `plans/${formatIsoDate(date)}.md`;
 
 export function formatWeek(monday, today) {
-  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const sunday = addDays(monday, 6);
   const range = monday.getMonth() === sunday.getMonth()
     ? `${monday.getDate()}–${formatShortDay(sunday)}`
     : `${formatShortDay(monday)} – ${formatShortDay(sunday)}`;
   return sunday.getFullYear() === today.getFullYear() ? range : `${range} ${sunday.getFullYear()}`;
 }
 
-export const weekPath = (date) => `plans/${formatIsoDate(weekStart(date))}.md`;
+export function parseDay(text) {
+  const sessions = [];
+  text.split(/\r?\n/).filter((line) => line.trim()).forEach((line) => {
+    const heading = line.match(SESSION);
+    if (heading) sessions.push(sessionOf(heading[1]));
+    else lastSession(sessions).lines.push(lineOf(line));
+  });
+  return sessions;
+}
 
-export function dayPlan(text, date) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.startsWith(`## ${formatIsoDate(date)}`));
-  if (start === -1) return null;
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => line.startsWith('## '));
-  return rest.slice(0, end === -1 ? undefined : end).join('\n').trim();
+function sessionOf(heading) {
+  const [name, ...details] = heading.split(',');
+  return { name: name.trim(), details: details.join(',').trim(), lines: [] };
+}
+
+function lastSession(sessions) {
+  if (!sessions.length) sessions.push(sessionOf(''));
+  return sessions.at(-1);
+}
+
+function lineOf(line) {
+  const phase = line.match(PHASE);
+  if (phase) return { kind: 'phase', text: phase[1].trim() };
+  const item = line.match(ITEM);
+  if (!item) return { kind: 'text', text: line.trim() };
+  const [what, ...dose] = item[2].split(': ');
+  const isNested = item[1].length > 0;
+  if (!dose.length) return { kind: 'item', isNested, what: '', text: what.trim() };
+  return { kind: 'item', isNested, what: what.trim(), text: dose.join(': ').trim() };
 }

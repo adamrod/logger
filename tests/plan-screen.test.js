@@ -1,14 +1,17 @@
 import { onChange } from '../js/events.js';
 import { formatIsoDate } from '../js/format.js';
 import { enterPlan, initPlan, renderPlan } from '../js/plan-screen.js';
-import { addWeeks, weekPath, weekStart } from '../js/plan.js';
+import { addDays, addWeeks, dayPath, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
 import { element, handleFetch } from './setup.js';
 
-const path = weekPath(new Date());
-const lastWeekPath = weekPath(addWeeks(weekStart(new Date()), -1));
+const today = new Date();
+const monday = weekStart(today);
+const otherDay = addDays(monday, today.getDay() === 3 ? 4 : 3);
 const files = {};
+const requests = [];
 let rejectWrites = false;
+let isOffline = false;
 let isOpen = false;
 
 const response = (status, body) => ({ status, ok: status < 300, json: async () => body });
@@ -16,10 +19,13 @@ const toBase64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(
 const fromBase64 = (base64) => new TextDecoder().decode(Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)));
 
 function openPlan() {
+  requests.length = 0;
   if (isOpen) return;
   isOpen = true;
   handleFetch(async (url, { method = 'GET', body } = {}) => {
     const file = url.split('/contents/')[1];
+    requests.push(`${method} ${file}`);
+    if (isOffline) throw new TypeError('offline');
     if (method === 'PUT' && rejectWrites) return response(409, {});
     if (method === 'PUT') {
       files[file] = fromBase64(JSON.parse(body).content);
@@ -32,82 +38,170 @@ function openPlan() {
 }
 
 async function settle() {
-  for (let tick = 0; tick < 20; tick += 1) await null;
+  for (let tick = 0; tick < 40; tick += 1) await null;
 }
 
-function type(text) {
-  element('plan-week').value = text;
-  element('plan-week').dispatch('input', {});
-}
+const click = (id, dataset) => element(id).dispatch('click', { target: { closest: () => ({ dataset }) } });
 
-function step(count) {
-  const dataset = { action: 'step', step: String(count) };
-  element('plan-steps').dispatch('click', { target: { closest: () => ({ dataset }) } });
+function pick(date) {
+  click('plan-strip', { action: 'pick', day: formatIsoDate(date) });
   return settle();
 }
 
-const syncText = () => element('plan-sync-text').textContent;
+function step(count) {
+  click('plan-steps', { action: 'step', step: String(count) });
+  return settle();
+}
 
-test('the plan loads this week and shows today', async () => {
+function toggleEditing() {
+  element('plan-edit').dispatch('click', {});
+  return settle();
+}
+
+function type(text) {
+  element('plan-text').value = text;
+  element('plan-text').dispatch('input', {});
+}
+
+const shown = () => element('plan-sessions').innerHTML;
+const syncText = () => element('plan-sync-text').textContent;
+const writes = () => requests.filter((request) => request.startsWith('PUT'));
+
+test('the plan loads the whole week and opens on today', async () => {
   openPlan();
-  files[path] = `## ${formatIsoDate(new Date())} Today\nLimit bouldering\n`;
+  files[dayPath(today)] = '# Climb, Murall, 2 h\n- Limit boulders: 4 × 5 min';
+  files[dayPath(otherDay)] = '# Gym';
   await enterPlan();
-  assertEqual(element('plan-week').value, files[path], 'week');
-  assertEqual(element('plan-today').textContent, 'Limit bouldering', 'today');
-  assertEqual(element('plan-today-section').hidden, false, 'today shown');
+  assertEqual(requests.length, 7, 'one request per day');
+  assertEqual(shown().includes('Limit boulders'), true, 'today shown');
+  assertEqual(shown().includes('Murall, 2 h'), true, 'details shown');
+  assertEqual(element('plan-strip').innerHTML.includes('>Gym<'), true, 'other day named in the strip');
   assertEqual(syncText(), 'Synced');
 });
 
-test('an edit waits as not synced, then reaches GitHub', async () => {
+test('picking another day of the week shows it without going to GitHub', async () => {
   openPlan();
-  type('Rest');
-  assertEqual(syncText(), 'Not synced', 'before sync');
+  await pick(otherDay);
+  assertEqual(shown().includes('Gym'), true);
+  assertEqual(requests.length, 0);
+});
+
+test('a day without a plan says so', async () => {
+  openPlan();
+  delete files[dayPath(otherDay)];
   await enterPlan();
-  assertEqual(files[path], 'Rest', 'remote');
+  await pick(otherDay);
+  assertEqual(shown(), '<p class="empty">Nothing planned</p>');
+});
+
+test('several trainings in a day fold, with the first one open', async () => {
+  openPlan();
+  files[dayPath(otherDay)] = '# Run\n\n# Gym, Zdrofit\n- Bench press: 3×5\n\n# Rehab\n- Wrist curls: 3×6';
+  await enterPlan();
+  await pick(otherDay);
+  assertEqual(shown().includes('Bench press'), true, 'first with details open');
+  assertEqual(shown().includes('Wrist curls'), false, 'others folded');
+  click('plan-sessions', { action: 'session', index: '2' });
+  assertEqual(shown().includes('Wrist curls'), true, 'tapped one opens');
+  assertEqual(shown().includes('Bench press'), false, 'previous one folds');
+  click('plan-sessions', { action: 'session', index: '2' });
+  assertEqual(shown().includes('Wrist curls'), false, 'tapping again folds it');
+  await pick(today);
+  await pick(otherDay);
+  assertEqual(shown().includes('Bench press'), true, 'another day starts fresh');
+});
+
+test('an edit waits as not synced, then reaches GitHub as that day only', async () => {
+  openPlan();
+  await pick(today);
+  await toggleEditing();
+  assertEqual(element('plan-editor').hidden, false, 'editor open');
+  assertEqual(element('plan-text').value, files[dayPath(today)], 'editor holds the day');
+  type('# Rest');
+  assertEqual(syncText(), 'Not synced', 'before sync');
+  requests.length = 0;
+  await toggleEditing();
+  assertEqual(element('plan-editor').hidden, true, 'editor closed');
+  assertEqual(writes().join(), `PUT ${dayPath(today)}`, 'one file written');
+  assertEqual(files[dayPath(today)], '# Rest', 'remote');
   assertEqual(syncText(), 'Synced', 'after sync');
 });
 
-test('an edit rejected because the plan changed elsewhere gives way to the newer plan', async () => {
+test('cancel puts the day back as it was, even after the edit synced', async () => {
   openPlan();
-  files[path] = 'Newer';
-  rejectWrites = true;
-  type('Mine');
+  files[dayPath(today)] = '# Climb';
   await enterPlan();
+  await toggleEditing();
+  type('# Gym');
+  element('plan-text').dispatch('change', {});
+  await settle();
+  assertEqual(files[dayPath(today)], '# Gym', 'edit synced on leaving the field');
+  element('plan-cancel').dispatch('click', {});
+  await settle();
+  assertEqual(element('plan-editor').hidden, true, 'editor closed');
+  assertEqual(files[dayPath(today)], '# Climb', 'restored remotely');
+  assertEqual(shown().includes('Climb'), true, 'restored here');
+  assertEqual(syncText(), 'Synced');
+});
+
+test('cancel while the edit is still being saved also puts the day back', async () => {
+  openPlan();
+  await toggleEditing();
+  type('# Swim');
+  element('plan-text').dispatch('change', {});
+  element('plan-cancel').dispatch('click', {});
+  await settle();
+  assertEqual(files[dayPath(today)], '# Climb', 'restored remotely');
+  assertEqual(syncText(), 'Synced');
+});
+
+test('typing while a save is under way is kept and saved next', async () => {
+  openPlan();
+  await toggleEditing();
+  type('# Run');
+  element('plan-text').dispatch('change', {});
+  type('# Run, 30 min');
+  await toggleEditing();
+  assertEqual(files[dayPath(today)], '# Run, 30 min', 'latest text saved');
+  assertEqual(syncText(), 'Synced');
+});
+
+test('an edit rejected because the day changed elsewhere gives way to the newer plan', async () => {
+  openPlan();
+  files[dayPath(today)] = '# Newer';
+  rejectWrites = true;
+  await toggleEditing();
+  type('# Mine');
+  await toggleEditing();
   rejectWrites = false;
-  assertEqual(element('plan-week').value, 'Newer', 'week');
+  assertEqual(shown().includes('Newer'), true, 'newer shown');
   assertEqual(syncText(), 'Changed elsewhere');
 });
 
-test('leaving an edit for another week saves it to its own week, then shows the other one', async () => {
+test('an edit left unsynced in another week is saved when any week syncs', async () => {
   openPlan();
-  files[path] = 'This week';
-  files[lastWeekPath] = 'Last week';
-  await enterPlan();
-  type('This week, edited');
-  element('plan-week').dispatch('change', {});
+  isOffline = true;
   await step(-1);
-  assertEqual(files[path], 'This week, edited', 'this week saved');
-  assertEqual(files[lastWeekPath], 'Last week', 'last week untouched');
-  assertEqual(element('plan-week').value, 'Last week', 'shown');
-  assertEqual(element('plan-today-section').hidden, true, 'today hidden');
+  await toggleEditing();
+  type('# Swim');
+  await toggleEditing();
   await step(1);
-  assertEqual(element('plan-week').value, 'This week, edited', 'back to this week');
+  assertEqual(files[dayPath(addWeeks(today, -1))], undefined, 'not saved yet');
+  assertEqual(syncText(), 'Sync failed', 'offline');
+  isOffline = false;
+  await enterPlan();
+  assertEqual(files[dayPath(addWeeks(today, -1))], '# Swim', 'saved from this week');
+  assertEqual(syncText(), 'Synced');
 });
 
-test('picking any day in the calendar shows its week', async () => {
+test('stepping weeks keeps the weekday, and the calendar picks any day', async () => {
   openPlan();
-  files[lastWeekPath] = 'Last week';
-  element('plan-date').value = formatIsoDate(addWeeks(new Date(), -1));
+  await step(-1);
+  assertEqual(element('plan-date').value, formatIsoDate(addWeeks(today, -1)), 'same weekday last week');
+  element('plan-date').value = formatIsoDate(addDays(monday, 9));
   element('plan-date').dispatch('change', {});
   await settle();
-  assertEqual(element('plan-week').value, 'Last week', 'shown');
-  assertEqual(element('plan-date').value, formatIsoDate(addWeeks(weekStart(new Date()), -1)), 'calendar starts on Monday');
-});
-
-test('today follows an edit before it is synced', async () => {
-  openPlan();
-  files[path] = '';
-  await enterPlan();
-  type(`## ${formatIsoDate(new Date())}\nHangboard`);
-  assertEqual(element('plan-today').textContent, 'Hangboard');
+  assertEqual(element('plan-title').textContent.length > 0, true, 'week shown');
+  assertEqual(element('plan-day-title').textContent.length > 0, true, 'day shown');
+  assertEqual(element('plan-date').value, formatIsoDate(addDays(monday, 9)), 'that day selected');
 });

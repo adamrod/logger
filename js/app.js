@@ -64,9 +64,10 @@ const homeScreen = () => (hasLiveCompetition() ? 'competition' : 'log');
 function route() {
   const [name, param] = location.hash.slice(1).split('/');
   const next = name in RENDERERS ? name : homeScreen();
-  if (next !== current || location.hash !== enteredHash) ENTER_HANDLERS[next]?.(param);
+  const isEntering = next !== current || location.hash !== enteredHash;
   current = next;
   enteredHash = location.hash;
+  if (isEntering) ENTER_HANDLERS[current]?.(param);
   const currentTab = PARENT_TABS[current] ?? current;
   document.querySelectorAll('.screen').forEach((screen) => {
     screen.hidden = screen.id !== `screen-${current}`;
