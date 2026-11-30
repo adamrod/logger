@@ -282,7 +282,8 @@ li:first-child > .option-new { border-top: none; }
 .set-fields { display: flex; flex-direction: column; gap: 12px; }
 
 .set-row { display: flex; gap: 12px; }
-.set-row > .field:first-child { flex: 1; min-width: 0; }
+.set-row > .field { flex: 1; min-width: 0; }
+.set-row .step-value { min-width: 0; padding: 0; }
 
 .stepper { display: flex; gap: 8px; }
 
@@ -302,9 +303,7 @@ li:first-child > .option-new { border-top: none; }
 
 .step-value { flex: 1; height: 52px; padding: 0 12px; font-size: 24px; font-weight: 600; text-align: center; }
 
-.stepper-compact { gap: 6px; }
-.stepper-compact .step-btn { width: 40px; }
-.rpe-value { flex: none; display: grid; place-items: center; width: 48px; padding: 0; }
+.rpe-value { display: grid; place-items: center; }
 .rpe-value.is-empty { font-weight: 400; color: var(--muted); }
 
 .stopwatch { display: flex; flex-direction: column; gap: 2px; }
