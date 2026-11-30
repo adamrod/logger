@@ -308,7 +308,7 @@ li:first-child > .option-new { border-top: none; }
 
 .stopwatch { display: flex; flex-direction: column; gap: 2px; }
 .stopwatch-body { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-.stopwatch-time { font-size: 34px; line-height: 1; font-weight: 500; }
+.stopwatch-time { font-size: 38px; line-height: 1; font-weight: 500; }
 .stopwatch-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--muted); }
 .stopwatch-button:active:not(:disabled) { opacity: 1; }
 .stopwatch-button.is-pressed { animation: press 300ms ease-out; }
@@ -886,7 +886,7 @@ li:first-child > .option-new { border-top: none; }
 .competition-times { display: flex; align-items: baseline; justify-content: space-between; }
 .competition-time { display: flex; align-items: baseline; gap: 6px; }
 .competition-time .stopwatch-time { line-height: 36px; }
-.competition-time-side .stopwatch-time { font-size: 22px; color: var(--muted); }
+.competition-time-side .stopwatch-time { font-size: 24px; color: var(--muted); }
 .competition-progress { height: 4px; overflow: hidden; border-radius: 2px; background: var(--fill); }
 .competition-progress-fill { display: block; height: 100%; background: var(--text); }
 
@@ -906,7 +906,7 @@ li:first-child > .option-new { border-top: none; }
 
 .board-options .stopwatch-option { height: 30px; }
 .competition-rest { flex-direction: row; align-items: center; gap: 0; }
-.competition-rest .stopwatch-time { min-width: 68px; font-size: 30px; text-align: center; }
+.competition-rest .stopwatch-time { min-width: 76px; font-size: 34px; text-align: center; }
 
 .attempt-time { font-size: 16px; }
 
