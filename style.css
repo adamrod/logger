@@ -281,9 +281,9 @@ li:first-child > .option-new { border-top: none; }
 
 .set-fields { display: flex; flex-direction: column; gap: 12px; }
 
-.set-row { display: flex; gap: 12px; }
-.set-row > .field { flex: 1; min-width: 0; }
-.set-row .step-value { min-width: 0; padding: 0; }
+.set-pair { display: flex; gap: 12px; }
+.set-pair > .field { flex: 1; min-width: 0; }
+.set-pair .step-value { min-width: 0; padding: 0; }
 
 .stepper { display: flex; gap: 8px; }
 
