@@ -656,6 +656,8 @@ li:first-child > .option-new { border-top: none; }
 .plan-actions { display: flex; align-items: center; margin-right: -12px; }
 .plan-actions .btn-text { font-size: 16px; }
 .plan-cancel { color: var(--muted); }
+.plan-today { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.plan-today .icon { width: 16px; height: 16px; }
 
 .plan-sessions { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--gutter)); font-size: 15px; line-height: 20px; }
 .plan-sessions > .empty { margin: 0 var(--gutter); }

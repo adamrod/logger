@@ -205,3 +205,28 @@ test('stepping weeks keeps the weekday, and the calendar picks any day', async (
   assertEqual(element('plan-day-title').textContent.length > 0, true, 'day shown');
   assertEqual(element('plan-date').value, formatIsoDate(addDays(monday, 9)), 'that day selected');
 });
+
+test('coming back to the plan shows the day and training left open', async () => {
+  openPlan();
+  files[dayPath(otherDay)] = '# Run\n- Easy: 5 km\n\n# Rehab\n- Wrist curls: 3×6';
+  await enterPlan();
+  await pick(otherDay);
+  click('plan-sessions', { action: 'session', index: '1' });
+  await enterPlan();
+  assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'same day');
+  assertEqual(shown().includes('Wrist curls'), true, 'same training open');
+  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), session: 1 }, 'kept for next launch');
+});
+
+test('today is one tap away from any other day', async () => {
+  openPlan();
+  await step(2);
+  assertEqual(element('plan-today').hidden, false, 'offered away from today');
+  await toggleEditing();
+  assertEqual(element('plan-today').hidden, true, 'not while editing');
+  await toggleEditing();
+  element('plan-today').dispatch('click', {});
+  await settle();
+  assertEqual(element('plan-date').value, formatIsoDate(today), 'back on today');
+  assertEqual(element('plan-today').hidden, true, 'not needed on today');
+});

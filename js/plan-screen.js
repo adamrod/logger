@@ -6,6 +6,7 @@ import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weekStart } from './
 import { getSettings, isSyncConfigured } from './settings.js';
 
 const STORAGE_KEY = 'logger.plan-days';
+const PLACE_KEY = 'logger.plan-place';
 const EMPTY_PLAN = { text: '', draft: null };
 
 const titleEl = document.getElementById('plan-title');
@@ -13,6 +14,7 @@ const stepsEl = document.getElementById('plan-steps');
 const dateInput = document.getElementById('plan-date');
 const stripEl = document.getElementById('plan-strip');
 const dayTitleEl = document.getElementById('plan-day-title');
+const todayButton = document.getElementById('plan-today');
 const editButton = document.getElementById('plan-edit');
 const cancelButton = document.getElementById('plan-cancel');
 const sessionsEl = document.getElementById('plan-sessions');
@@ -23,9 +25,10 @@ const syncText = document.getElementById('plan-sync-text');
 const syncButton = document.getElementById('plan-sync-button');
 
 let plans = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-let selected = new Date();
+const place = JSON.parse(localStorage.getItem(PLACE_KEY) ?? '{}');
+let selected = place.day ? parseDateValue(place.day) : new Date();
 let monday = weekStart(selected);
-let openSession = null;
+let openSession = place.session ?? null;
 let isEditing = false;
 let textBeforeEditing = '';
 let wantsSync = false;
@@ -42,6 +45,7 @@ export function initPlan() {
   textInput.addEventListener('input', () => setDraft(textInput.value));
   textInput.addEventListener('change', syncPlan);
   syncButton.addEventListener('click', syncPlan);
+  todayButton.addEventListener('click', () => showDay(new Date()));
   editButton.addEventListener('click', () => (isEditing ? showDay(selected) : startEditing()));
   cancelButton.addEventListener('click', cancelEditing);
   dateInput.addEventListener('change', () => dateInput.value && showDay(parseDateValue(dateInput.value)));
@@ -51,7 +55,7 @@ export function initPlan() {
 }
 
 export function enterPlan() {
-  return showDay(new Date(), { isEntering: true });
+  return showDay(selected, { isEntering: true });
 }
 
 export function renderPlan() {
@@ -60,6 +64,7 @@ export function renderPlan() {
   if (document.activeElement !== dateInput) dateInput.value = formatIsoDate(selected);
   stripEl.innerHTML = weekDays(monday).map(dayButtonHtml).join('');
   dayTitleEl.textContent = formatLongDay(selected);
+  todayButton.hidden = isEditing || isToday(selected);
   editButton.textContent = isEditing ? 'Done' : 'Edit';
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
@@ -79,13 +84,19 @@ function showDay(date, { isEntering = false } = {}) {
   selected = date;
   monday = weekStart(date);
   isEditing = false;
+  savePlace();
   notifyChange();
   return isOtherWeek || isEntering || wasEditing ? syncPlan() : undefined;
 }
 
 function toggleSession(index) {
   openSession = index === openIndex(parseDay(selectedText())) ? -1 : index;
+  savePlace();
   notifyChange();
+}
+
+function savePlace() {
+  localStorage.setItem(PLACE_KEY, JSON.stringify({ day: formatIsoDate(selected), session: openSession }));
 }
 
 function startEditing() {
