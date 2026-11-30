@@ -179,6 +179,21 @@ test('a second press during a hold leaves one repeat, and lifting the finger any
   assertEqual(timers.length, 0, 'repeats after lifting');
 }));
 
+test('a tap after a hold steps once and does not start repeating', () => withFakeTimers((timers) => {
+  openScreens();
+  const tap = stepButtonEvent('reps', '1');
+  element('reps').value = '5';
+  element('log-controls').dispatch('pointerdown', tap);
+  timers.shift().callback();
+  timers.shift().callback();
+  document.dispatch('pointerup', tap);
+  element('log-controls').dispatch('click', tap);
+  element('log-controls').dispatch('pointerdown', tap);
+  document.dispatch('pointerup', tap);
+  element('log-controls').dispatch('click', tap);
+  assertEqual([element('reps').value, timers.length], ['8', 0]);
+}));
+
 test('saving an edited set updates it and leaves edit mode', () => {
   openScreens();
   sets.add({ exercise: 'Lunges', reps: 12, weight: 0 });
