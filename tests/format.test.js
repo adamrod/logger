@@ -1,4 +1,4 @@
-import { formatDateTimeSecondsValue, formatDateTimeValue, formatDay, formatDuration, formatIsoDate, parseDateTimeValue, parseDateValue } from '../js/format.js';
+import { describeSet, formatSet, formatDateTimeSecondsValue, formatDateTimeValue, formatDay, formatDuration, formatIsoDate, parseDateTimeValue, parseDateValue } from '../js/format.js';
 import { readSecondsValue, readWhen, showWhen } from '../js/when-field.js';
 import { assertEqual, test } from './harness.js';
 
@@ -48,4 +48,9 @@ test('a changed date field gives the chosen local time, never the future', () =>
 
 test('a date input value reads back as that local day', () => {
   assertEqual(formatIsoDate(parseDateValue('2026-03-09')), '2026-03-09');
+});
+
+test('a set reads with its RPE after it, and its spoken label names the RPE', () => {
+  assertEqual([formatSet({ reps: 5, weight: 100, rpe: 8 }), formatSet({ reps: 5, weight: 100 })], ['5 × 100 @8', '5 × 100']);
+  assertEqual(describeSet({ variant: 'Paused', reps: 5, weight: 100, rpe: 8 }), 'Paused · 5 × 100 · RPE 8');
 });

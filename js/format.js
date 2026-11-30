@@ -21,9 +21,11 @@ export const roundValue = (value) => Math.round(value * 100) / 100;
 
 export const roundToTenth = (value) => Math.round(value * 10) / 10;
 
-export const formatSet = ({ reps, weight }) => `${reps} × ${roundValue(weight)}`;
+const formatWork = ({ reps, weight }) => `${reps} × ${roundValue(weight)}`;
 
-export const describeSet = (set) => [set.variant, formatSet(set), set.rpe && `RPE ${set.rpe}`].filter(Boolean).join(' · ');
+export const formatSet = (set) => (set.rpe ? `${formatWork(set)} @${set.rpe}` : formatWork(set));
+
+export const describeSet = (set) => [set.variant, formatWork(set), set.rpe && `RPE ${set.rpe}`].filter(Boolean).join(' · ');
 
 export const formatTime = (date) => TIME.format(date);
 

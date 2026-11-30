@@ -96,3 +96,20 @@ test('the estimated 1RM series leaves out sets above ten reps, unweighted sets, 
   ];
   assertEqual(dailySeries(sets, 'estimated').map(({ value }) => value), [66]);
 });
+
+test('the estimated 1RM counts the reps left in reserve of a set with an RPE', () => {
+  const sets = [
+    { timestamp: '2026-01-06T17:00:00.000Z', reps: 5, weight: 90, rpe: 8 },
+    { timestamp: '2026-01-13T17:00:00.000Z', reps: 1, weight: 100, rpe: 10 },
+    { timestamp: '2026-01-20T17:00:00.000Z', reps: 1, weight: 100, rpe: 7 },
+  ];
+  assertEqual(dailySeries(sets, 'estimated').map(({ value }) => value), [111, 100, 113.3]);
+});
+
+test('the estimated 1RM leaves out sets that would take more than ten reps to failure', () => {
+  const sets = [
+    { timestamp: '2026-01-06T17:00:00.000Z', reps: 8, weight: 80, rpe: 7 },
+    { timestamp: '2026-01-13T17:00:00.000Z', reps: 8, weight: 80, rpe: 8 },
+  ];
+  assertEqual(dailySeries(sets, 'estimated').map(({ value }) => value), [106.7]);
+});

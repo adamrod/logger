@@ -2,6 +2,7 @@ import { entryDate } from './entry-log.js';
 import { dayKey, roundToTenth, roundValue } from './format.js';
 
 const MAX_ESTIMATED_REPS = 10;
+const FAILURE_RPE = 10;
 
 const COMPARE = {
   weight: (a, b) => a.weight - b.weight || a.reps - b.reps,
@@ -18,9 +19,14 @@ const isMostlyUnweighted = (sets) => sets.filter((set) => set.weight === 0).leng
 
 export const defaultMetric = (sets) => (isMostlyUnweighted(sets) ? 'reps' : 'weight');
 
-export const isEstimable = ({ reps, weight }) => weight > 0 && reps <= MAX_ESTIMATED_REPS;
+export const repsToFailure = ({ reps, rpe }) => (rpe ? reps + FAILURE_RPE - rpe : reps);
 
-const estimatedMax = ({ reps, weight }) => (reps === 1 ? weight : weight * (1 + reps / 30));
+export const isEstimable = (set) => set.weight > 0 && repsToFailure(set) <= MAX_ESTIMATED_REPS;
+
+function estimatedMax(set) {
+  const reps = repsToFailure(set);
+  return reps === 1 ? set.weight : set.weight * (1 + reps / 30);
+}
 
 export function dailySeries(sets, metric, weighIns = []) {
   const counted = metric === 'estimated' ? sets.filter(isEstimable) : sets;
