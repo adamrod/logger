@@ -86,23 +86,47 @@ test('picking another day of the week shows it without going to GitHub', async (
   assertEqual(requests.length, 0);
 });
 
-test('swiping the strip to the next week moves there and loads it', async () => {
+function swipe(weeks) {
+  const strip = element('plan-strip');
+  strip.clientWidth = 390;
+  strip.scrollLeft = 390 * (1 + weeks);
+  strip.dispatch('scroll', {});
+  return new Promise((resolve) => { setTimeout(resolve, 150); }).then(settle);
+}
+
+test('swiping the strip to the next week shows and loads it, keeping the chosen day', async () => {
   openPlan();
   await enterPlan();
   const strip = element('plan-strip');
-  const before = parseDateValue(element('plan-date').value);
+  const dayBefore = element('plan-date').value;
+  const titleBefore = element('plan-title').textContent;
+  const shownBefore = shown();
   assertEqual(strip.innerHTML.includes(`data-day="${formatIsoDate(addWeeks(monday, 1))}"`), true, 'next week waits beside');
   requests.length = 0;
-  strip.clientWidth = 390;
-  strip.scrollLeft = 780;
-  strip.dispatch('scroll', {});
-  await new Promise((resolve) => { setTimeout(resolve, 150); });
-  await settle();
-  assertEqual(element('plan-date').value, formatIsoDate(addWeeks(before, 1)), 'same weekday next week');
+  await swipe(1);
+  assertEqual(element('plan-date').value, dayBefore, 'same day chosen');
+  assertEqual(shown(), shownBefore, 'same training shown');
+  assertEqual(element('plan-title').textContent === titleBefore, false, 'next week titled');
+  assertEqual(strip.innerHTML.includes(`data-day="${formatIsoDate(today)}"
+    aria-label`), true, 'chosen day still in the strip');
+  assertEqual(strip.innerHTML.includes('aria-pressed="true"'), true, 'chosen day still marked');
   assertEqual(requests.length, 7, 'next week loaded');
   assertEqual(strip.scrollLeft, 390, 'back on the middle week');
   delete strip.clientWidth;
   await pick(today);
+});
+
+test('after swiping away, the arrows step from the shown week and Today leads back', async () => {
+  openPlan();
+  await pick(today);
+  await swipe(2);
+  assertEqual(element('plan-today').hidden, false, 'Today offered');
+  await step(1);
+  assertEqual(element('plan-date').value, formatIsoDate(addWeeks(today, 3)), 'same weekday a week past the shown one');
+  element('plan-today').dispatch('click', {});
+  await settle();
+  assertEqual([element('plan-date').value, element('plan-today').hidden], [formatIsoDate(today), true], 'back on today');
+  delete element('plan-strip').clientWidth;
 });
 
 test('a day without a plan says so', async () => {

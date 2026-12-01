@@ -2,7 +2,7 @@ import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
 import { CHEVRON_ICON } from './icons.js';
-import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weekStart } from './plan.js';
+import { addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
 import { getSettings, isSyncConfigured } from './settings.js';
 
 const STORAGE_KEY = 'logger.plan-days';
@@ -42,6 +42,7 @@ const latestText = ({ text, draft }) => draft ?? text;
 const selectedText = () => latestText(planAt(dayPath(selected)));
 const openIndex = (sessions) => openSession ?? sessions.findIndex(({ lines }) => lines.length);
 const hasDrafts = () => Object.values(plans).some(({ draft }) => draft !== null);
+const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTime();
 
 export function initPlan() {
   textInput.addEventListener('input', () => setDraft(textInput.value));
@@ -51,7 +52,7 @@ export function initPlan() {
   editButton.addEventListener('click', () => (isEditing ? showDay(selected) : startEditing()));
   cancelButton.addEventListener('click', cancelEditing);
   dateInput.addEventListener('change', () => dateInput.value && showDay(parseDateValue(dateInput.value)));
-  onAction([stepsEl], { step: ({ step }) => showDay(addWeeks(selected, Number(step))) });
+  onAction([stepsEl], { step: ({ step }) => showDay(sameWeekdayIn(addWeeks(monday, Number(step)), selected)) });
   onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day)) });
   stripEl.addEventListener('scroll', waitForSwipeToSettle, { passive: true });
   onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)) });
@@ -67,7 +68,7 @@ export function renderPlan() {
   if (document.activeElement !== dateInput) dateInput.value = formatIsoDate(selected);
   renderStrip();
   dayTitleEl.textContent = formatLongDay(selected);
-  todayButton.hidden = isEditing || isToday(selected);
+  todayButton.hidden = isEditing || (isToday(selected) && isSelectedWeekShown());
   editButton.textContent = isEditing ? 'Done' : 'Edit';
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
@@ -105,7 +106,13 @@ function waitForSwipeToSettle() {
 function settleSwipe() {
   swipeTimer = null;
   const step = Math.round(stripEl.scrollLeft / stripEl.clientWidth) - 1;
-  if (step) showDay(addWeeks(selected, step));
+  if (step) showWeek(addWeeks(monday, step));
+}
+
+function showWeek(weekMonday) {
+  monday = weekMonday;
+  notifyChange();
+  syncPlan();
 }
 
 function toggleSession(index) {
