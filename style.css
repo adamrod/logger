@@ -638,6 +638,7 @@ li:first-child > .option-new { border-top: none; }
 .plan-date { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
 
 .plan-strip {
+  flex: none;
   display: flex;
   margin: 0 calc(-1 * var(--gutter));
   overflow-x: auto;
