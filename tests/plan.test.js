@@ -1,4 +1,4 @@
-import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weekStart } from '../js/plan.js';
+import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weeksAround, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
 
 const DAY = `# Climb, Murall, 2 h
@@ -19,6 +19,13 @@ No Kilter.
 
 test('each day is its own file, named by its date', () => {
   assertEqual(dayPath(new Date(2026, 11, 3)), 'plans/2026-12-03.md');
+});
+
+test('the weeks around a week start that many weeks before and end that many after', () => {
+  const days = weeksAround(new Date(2026, 10, 30), 2);
+  assertEqual(days.length, 35);
+  assertEqual(dayPath(days[0]), 'plans/2026-11-16.md');
+  assertEqual(dayPath(days.at(-1)), 'plans/2026-12-20.md');
 });
 
 test('a week runs Monday to Sunday and steps by seven days', () => {

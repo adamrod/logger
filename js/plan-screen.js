@@ -2,12 +2,13 @@ import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
 import { CHEVRON_ICON } from './icons.js';
-import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weekStart } from './plan.js';
+import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weeksAround, weekStart } from './plan.js';
 import { getSettings, isSyncConfigured } from './settings.js';
 
 const STORAGE_KEY = 'logger.plan-days';
 const PLACE_KEY = 'logger.plan-place';
 const EMPTY_PLAN = { text: '', draft: null };
+const STRIP_WEEKS = 8;
 
 const titleEl = document.getElementById('plan-title');
 const stepsEl = document.getElementById('plan-steps');
@@ -30,6 +31,8 @@ let selected = place.day ? parseDateValue(place.day) : new Date();
 let monday = weekStart(selected);
 let openSession = place.session ?? null;
 let isEditing = false;
+let revealsWeek = true;
+let stripHtml = '';
 let textBeforeEditing = '';
 let wantsSync = false;
 let syncing = false;
@@ -50,7 +53,7 @@ export function initPlan() {
   cancelButton.addEventListener('click', cancelEditing);
   dateInput.addEventListener('change', () => dateInput.value && showDay(parseDateValue(dateInput.value)));
   onAction([stepsEl], { step: ({ step }) => showDay(addWeeks(selected, Number(step))) });
-  onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day)) });
+  onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day), { isPicked: true }) });
   onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)) });
 }
 
@@ -62,7 +65,7 @@ export function renderPlan() {
   const { text, isSynced = false, canSync = false } = currentStatus();
   titleEl.textContent = formatWeek(monday, new Date());
   if (document.activeElement !== dateInput) dateInput.value = formatIsoDate(selected);
-  stripEl.innerHTML = weekDays(monday).map(dayButtonHtml).join('');
+  renderStrip();
   dayTitleEl.textContent = formatLongDay(selected);
   todayButton.hidden = isEditing || isToday(selected);
   editButton.textContent = isEditing ? 'Done' : 'Edit';
@@ -77,9 +80,10 @@ export function renderPlan() {
   syncButton.hidden = !canSync;
 }
 
-function showDay(date, { isEntering = false } = {}) {
+function showDay(date, { isEntering = false, isPicked = false } = {}) {
   const isOtherWeek = weekStart(date).getTime() !== monday.getTime();
   const wasEditing = isEditing;
+  revealsWeek = isEntering || (!isPicked && dayPath(date) !== dayPath(selected));
   if (dayPath(date) !== dayPath(selected)) openSession = null;
   selected = date;
   monday = weekStart(date);
@@ -87,6 +91,23 @@ function showDay(date, { isEntering = false } = {}) {
   savePlace();
   notifyChange();
   return isOtherWeek || isEntering || wasEditing ? syncPlan() : undefined;
+}
+
+function renderStrip() {
+  const html = weeksAround(monday, STRIP_WEEKS).map(dayButtonHtml).join('');
+  if (html !== stripHtml) keepingStripPlace(() => { stripEl.innerHTML = html; });
+  stripHtml = html;
+  if (!revealsWeek || !stripEl.clientWidth) return;
+  stripEl.querySelector(`[data-day="${formatIsoDate(monday)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' });
+  revealsWeek = false;
+}
+
+function keepingStripPlace(update) {
+  const anchor = stripEl.querySelector('[aria-pressed="true"]');
+  const left = anchor?.getBoundingClientRect().left;
+  update();
+  const moved = anchor && stripEl.querySelector(`[data-day="${anchor.dataset.day}"]`);
+  if (moved) stripEl.scrollLeft += moved.getBoundingClientRect().left - left;
 }
 
 function toggleSession(index) {

@@ -86,6 +86,20 @@ test('picking another day of the week shows it without going to GitHub', async (
   assertEqual(requests.length, 0);
 });
 
+test('the strip scrolls on into other weeks, and picking there loads that week', async () => {
+  openPlan();
+  await enterPlan();
+  const nextMonday = addWeeks(monday, 1);
+  const strip = element('plan-strip').innerHTML;
+  assertEqual(strip.includes(`data-day="${formatIsoDate(addWeeks(monday, -1))}"`), true, 'last week in the strip');
+  assertEqual(strip.includes(`data-day="${formatIsoDate(nextMonday)}"`), true, 'next week in the strip');
+  requests.length = 0;
+  await pick(nextMonday);
+  assertEqual(requests.length, 7, 'next week loaded');
+  assertEqual(element('plan-date').value, formatIsoDate(nextMonday), 'that day selected');
+  await pick(today);
+});
+
 test('a day without a plan says so', async () => {
   openPlan();
   delete files[dayPath(otherDay)];
