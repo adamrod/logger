@@ -22,6 +22,7 @@ import './competition-screen.test.js';
 import './keep-awake.test.js';
 import './plan.test.js';
 import './plan-screen.test.js';
+import './app-version.test.js';
 import './sw.test.js';
 import { runTests } from './harness.js';
 

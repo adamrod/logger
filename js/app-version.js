@@ -10,7 +10,14 @@ function initAppVersion() {
     if (current === null) showRunning(latest);
     else if (latest !== current) reloadWhenIdle();
   });
-  workers.register('sw.js', { updateViaCache: 'none' }).then(activateUpdates);
+  workers.register('sw.js', { updateViaCache: 'none' }).then((registration) => {
+    activateUpdates(registration);
+    document.addEventListener('visibilitychange', () => checkForUpdate(registration));
+  });
+}
+
+function checkForUpdate(registration) {
+  if (document.visibilityState === 'visible') registration.update().catch(() => {});
 }
 
 function activateUpdates(registration) {
