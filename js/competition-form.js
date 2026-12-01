@@ -58,7 +58,6 @@ export function openCompetitionForm({ competition = null, name = '' }) {
   errorEl.hidden = true;
   form.hidden = false;
   render();
-  if (!competition) nameInput.focus();
 }
 
 export const isCompetitionFormOpen = () => !form.hidden;

@@ -32,7 +32,18 @@ export function initGymForm(closeHandler) {
   form.addEventListener('submit', submit);
 }
 
-export function openGymForm({ name, grades = null, isNew }) {
+export function openGymForm(gym) {
+  showForm(gym);
+  nameInput.focus();
+}
+
+export const isGymFormOpen = () => !form.hidden;
+
+export function showFirstGymForm() {
+  if (form.hidden) showForm({ name: '', isNew: true });
+}
+
+function showForm({ name, grades = null, isNew }) {
   original = isNew ? null : name;
   scale = grades ? scaleTypeOf(grades) : 'font';
   count = scale === 'numbers' ? grades.length : DEFAULT_COUNT;
@@ -42,13 +53,6 @@ export function openGymForm({ name, grades = null, isNew }) {
   cancelButton.hidden = allGyms().length === 0;
   form.hidden = false;
   render();
-  nameInput.focus();
-}
-
-export const isGymFormOpen = () => !form.hidden;
-
-export function showFirstGymForm() {
-  if (form.hidden) openGymForm({ name: '', isNew: true });
 }
 
 function formGrades() {

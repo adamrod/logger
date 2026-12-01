@@ -89,8 +89,9 @@ ul { padding: 0; list-style: none; }
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   height: 44px;
-  padding: 0 6px;
+  padding: 0;
   border-bottom: 2px solid transparent;
   font-size: 16px;
   color: var(--muted);

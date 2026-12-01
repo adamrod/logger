@@ -64,6 +64,7 @@ function logOn(boulder, results) {
 test('with no competition yet the form opens, and saving it shows a board of its boulders', () => {
   openCompetitions();
   assertEqual([element('competition-form').hidden, element('competition-controls').hidden], [false, true], 'form shown first');
+  assertEqual(document.activeElement === element('competition-name'), false, 'name not focused on arrival');
   fillForm({ name: ' Spring Open ', start: `${NEXT_YEAR}-03-01T14:00`, end: `${NEXT_YEAR}-03-01T16:30`, first: '11', last: '40' });
   submit();
   const { name, start, end, first, last, topPoints, zonePoints } = named('Spring Open');

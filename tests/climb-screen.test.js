@@ -7,6 +7,7 @@ import { enterDayCalendar, initDayCalendar, renderDayCalendar } from '../js/day-
 import { climbingSessions, numberGrades, openProjects } from '../js/climbing.js';
 import { onChange } from '../js/events.js';
 import { formatDateTimeSecondsValue, formatIsoDate } from '../js/format.js';
+import { showFirstGymForm } from '../js/gym-form.js';
 import { saveGym } from '../js/gyms.js';
 import { bodyWeights, climbs, sets } from '../js/store.js';
 import { nextRedo, nextUndo, trackPlace } from '../js/undo.js';
@@ -443,4 +444,16 @@ test('the Sets calendar summarises each day of the shown month only', () => {
   assertEqual([list.includes('#day/2020-03-10'), list.includes('#day/2020-03-15'), list.includes('#day/2020-04-02')], [true, true, false], 'days');
   assertEqual([list.includes('1 exercise · 2 sets'), list.includes('BW 80')], [true, true], 'summaries');
   assertEqual(element('calendar-summary').textContent, '2 days', 'count');
+});
+
+test('the first gym form opens without grabbing focus, while adding a gym focuses its name', () => {
+  openClimb();
+  document.activeElement = null;
+  element('gym-form').hidden = true;
+  showFirstGymForm();
+  assertEqual([element('gym-form').hidden, document.activeElement === element('gym-name')], [false, false], 'first gym');
+  click('gym-form', { action: 'cancel' });
+  click('gym-picker', { action: 'add', name: 'Loft' });
+  assertEqual(document.activeElement === element('gym-name'), true, 'added gym');
+  click('gym-form', { action: 'cancel' });
 });
