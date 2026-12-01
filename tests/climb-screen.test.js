@@ -8,7 +8,7 @@ import { climbingSessions, numberGrades, openProjects } from '../js/climbing.js'
 import { onChange } from '../js/events.js';
 import { formatDateTimeSecondsValue, formatIsoDate } from '../js/format.js';
 import { saveGym } from '../js/gyms.js';
-import { climbs } from '../js/store.js';
+import { bodyWeights, climbs, sets } from '../js/store.js';
 import { nextRedo, nextUndo, trackPlace } from '../js/undo.js';
 import { assertEqual, test } from './harness.js';
 import { element } from './setup.js';
@@ -429,4 +429,18 @@ test('the Sets calendar lists logged days and links each to its day', () => {
   renderDayCalendar();
   assertEqual(isShown('calendar-list', `#day/${formatIsoDate(new Date())}`), true, 'today listed');
   assertEqual(isShown('calendar-grid', 'has-entry'), true, 'marked');
+});
+
+test('the Sets calendar summarises each day of the shown month only', () => {
+  openClimb();
+  sets.add({ timestamp: '2020-03-10T08:00:00.000Z', exercise: 'Squat', reps: 5, weight: 100 });
+  sets.add({ timestamp: '2020-03-10T08:05:00.000Z', exercise: 'Squat', reps: 5, weight: 100 });
+  sets.add({ timestamp: '2020-04-02T08:00:00.000Z', exercise: 'Bench', reps: 5, weight: 60 });
+  bodyWeights.add({ timestamp: '2020-03-15T07:00:00.000Z', weight: 80 });
+  enterDayCalendar('2020-03');
+  renderDayCalendar();
+  const list = element('calendar-list').innerHTML;
+  assertEqual([list.includes('#day/2020-03-10'), list.includes('#day/2020-03-15'), list.includes('#day/2020-04-02')], [true, true, false], 'days');
+  assertEqual([list.includes('1 exercise · 2 sets'), list.includes('BW 80')], [true, true], 'summaries');
+  assertEqual(element('calendar-summary').textContent, '2 days', 'count');
 });

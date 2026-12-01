@@ -99,8 +99,10 @@ export function renderCompetition() {
   actionsEl.hidden = isFormOpen;
   controls.hidden = isFormOpen;
   historySection.hidden = isFormOpen;
-  if (isFormOpen) labelEl.textContent = FORM_LABEL;
-  if (isFormOpen) return;
+  if (isFormOpen) {
+    labelEl.textContent = FORM_LABEL;
+    return;
+  }
   const board = boardOf(competition, competitionAttempts.getEntries());
   renderClock();
   renderScore(scoreOf(competition, board));

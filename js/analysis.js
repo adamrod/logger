@@ -19,7 +19,7 @@ const isMostlyUnweighted = (sets) => sets.filter((set) => set.weight === 0).leng
 
 export const defaultMetric = (sets) => (isMostlyUnweighted(sets) ? 'reps' : 'weight');
 
-export const repsToFailure = ({ reps, rpe }) => (rpe ? reps + FAILURE_RPE - rpe : reps);
+const repsToFailure = ({ reps, rpe }) => (rpe ? reps + FAILURE_RPE - rpe : reps);
 
 export const isEstimable = (set) => set.weight > 0 && repsToFailure(set) <= MAX_ESTIMATED_REPS;
 

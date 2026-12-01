@@ -79,4 +79,3 @@ function exerciseHtml({ exercise, rows }) {
       <div class="day-sets">${rows.map((row) => setRowHtml(row, view)).join('')}</div>
     </section>`;
 }
-

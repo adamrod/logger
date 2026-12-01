@@ -241,9 +241,8 @@ function logAttempt(result) {
 }
 
 function chooseGrade(grade) {
-  const edited = editing;
   const selected = selectedClimb();
-  if (edited) edited.grade = grade;
+  if (editing) editing.grade = grade;
   else if (selected?.grade === grade) return;
   else if (selected) startNewClimb(grade);
   else draft = { ...draft, grade };
@@ -251,8 +250,7 @@ function chooseGrade(grade) {
 }
 
 function chooseStyle(style) {
-  const edited = editing;
-  if (edited) edited.style = style;
+  if (editing) editing.style = style;
   else {
     if (kindOf(style) !== currentKind()) startNewClimb(null);
     savePlace({ styles: { ...place.styles, [currentGym()]: style } });
@@ -303,9 +301,8 @@ function placeAfterRename(from, to) {
 }
 
 function changeClimb(changes) {
-  const edited = editing;
   const selected = selectedClimb();
-  if (edited) Object.assign(edited, changes);
+  if (editing) Object.assign(editing, changes);
   else if (selected) climbs.updateWhere((attempt) => attempt.climb === selected.id, asColumns(changes));
   else draft = { ...draft, ...changes };
   renderClimb();
@@ -383,8 +380,7 @@ const chipHtml = (action, key, value, isPressed, label = value) => `<button type
   data-${key}="${escapeHtml(value)}" aria-pressed="${isPressed}" aria-label="${escapeHtml(label)}">${escapeHtml(value)}</button>`;
 
 function renderStyles() {
-  const edited = editing;
-  const styles = Object.entries(STYLES).filter(([style]) => !edited || kindOf(style) === kindOf(edited.style));
+  const styles = Object.entries(STYLES).filter(([style]) => !editing || kindOf(style) === kindOf(editing.style));
   setHtml(styleSelect, styles.map(([style, label]) => optionHtml(style, label)).join(''));
   styleSelect.value = currentStyle();
   styleSelect.disabled = styles.length < 2;
@@ -397,17 +393,16 @@ function renderGrades() {
 }
 
 function renderCard() {
-  const edited = editing;
   const selected = selectedClimb();
   const climb = shownClimb();
   const isTagsOpen = openPanel === 'tags' || openPanel === 'new-tag';
-  cardEl.classList.toggle('is-current', Boolean(edited || selected));
-  cardTitle.textContent = climb.name || (edited || selected ? 'Climb' : 'New climb');
-  cardMeta.textContent = cardMetaText(edited, selected);
-  cardOpen.disabled = !edited && !selected;
-  cardOpen.setAttribute('aria-expanded', Boolean(edited));
-  newButton.hidden = Boolean(edited || !selected);
-  renderProjects(edited ? [] : openProjects(allAttempts(), currentGym(), currentKind()));
+  cardEl.classList.toggle('is-current', Boolean(editing || selected));
+  cardTitle.textContent = climb.name || (editing || selected ? 'Climb' : 'New climb');
+  cardMeta.textContent = cardMetaText(editing, selected);
+  cardOpen.disabled = !editing && !selected;
+  cardOpen.setAttribute('aria-expanded', Boolean(editing));
+  newButton.hidden = Boolean(editing || !selected);
+  renderProjects(editing ? [] : openProjects(allAttempts(), currentGym(), currentKind()));
   nameToggle.textContent = climb.name ? 'Rename' : '+ Name';
   nameToggle.setAttribute('aria-expanded', openPanel === 'name');
   tagsToggle.textContent = climb.tags.join(', ') || '+ Tags';

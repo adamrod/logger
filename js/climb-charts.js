@@ -44,8 +44,8 @@ export function attemptTimelineSvg(attempts, grades) {
   const x = timeAxis(times[0], times.at(-1));
   const dots = ranked.map((attempt, i) => `<circle class="${isTop(attempt) ? 'dot-top' : 'dot-attempt'}"
     cx="${x(times[i])}" cy="${round(axis.y(grades.indexOf(attempt.grade)))}" r="4.5"/>`).join('');
-  const label = `Attempts by grade from ${formatTime(new Date(times[0]))} to ${formatTime(new Date(times.at(-1)))}`;
-  return svg(label, axis.html + dots + edgeLabels(formatTime(new Date(times[0])), formatTime(new Date(times.at(-1)))));
+  const [first, last] = [times[0], times.at(-1)].map((time) => formatTime(new Date(time)));
+  return svg(`Attempts by grade from ${first} to ${last}`, axis.html + dots + edgeLabels(first, last));
 }
 
 export function sessionHighsSvg(highs, grades) {
