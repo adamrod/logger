@@ -12,8 +12,6 @@ export const addWeeks = (monday, count) => addDays(monday, 7 * count);
 
 export const weekDays = (monday) => Array.from({ length: 7 }, (_, index) => addDays(monday, index));
 
-export const weeksAround = (monday, count) => Array.from({ length: 7 * (2 * count + 1) }, (_, index) => addDays(monday, index - 7 * count));
-
 export const dayPath = (date) => `plans/${formatIsoDate(date)}.md`;
 
 export function formatWeek(monday, today) {
