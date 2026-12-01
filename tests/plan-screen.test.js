@@ -1,5 +1,5 @@
 import { onChange } from '../js/events.js';
-import { formatIsoDate } from '../js/format.js';
+import { formatIsoDate, parseDateValue } from '../js/format.js';
 import { enterPlan, initPlan, renderPlan } from '../js/plan-screen.js';
 import { addDays, addWeeks, dayPath, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
@@ -84,6 +84,25 @@ test('picking another day of the week shows it without going to GitHub', async (
   await pick(otherDay);
   assertEqual(shown().includes('Gym'), true);
   assertEqual(requests.length, 0);
+});
+
+test('swiping the strip to the next week moves there and loads it', async () => {
+  openPlan();
+  await enterPlan();
+  const strip = element('plan-strip');
+  const before = parseDateValue(element('plan-date').value);
+  assertEqual(strip.innerHTML.includes(`data-day="${formatIsoDate(addWeeks(monday, 1))}"`), true, 'next week waits beside');
+  requests.length = 0;
+  strip.clientWidth = 390;
+  strip.scrollLeft = 780;
+  strip.dispatch('scroll', {});
+  await new Promise((resolve) => { setTimeout(resolve, 150); });
+  await settle();
+  assertEqual(element('plan-date').value, formatIsoDate(addWeeks(before, 1)), 'same weekday next week');
+  assertEqual(requests.length, 7, 'next week loaded');
+  assertEqual(strip.scrollLeft, 390, 'back on the middle week');
+  delete strip.clientWidth;
+  await pick(today);
 });
 
 test('a day without a plan says so', async () => {

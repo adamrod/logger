@@ -637,7 +637,25 @@ li:first-child > .option-new { border-top: none; }
 .plan-pick .icon { width: 16px; height: 16px; color: var(--muted); }
 .plan-date { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
 
-.plan-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.plan-strip {
+  display: flex;
+  margin: 0 calc(-1 * var(--gutter));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.plan-strip::-webkit-scrollbar { display: none; }
+.plan-week {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  padding: 0 var(--gutter);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
 
 .plan-day {
   display: flex;

@@ -8,6 +8,7 @@ import { getSettings, isSyncConfigured } from './settings.js';
 const STORAGE_KEY = 'logger.plan-days';
 const PLACE_KEY = 'logger.plan-place';
 const EMPTY_PLAN = { text: '', draft: null };
+const SWIPE_SETTLE_MS = 100;
 
 const titleEl = document.getElementById('plan-title');
 const stepsEl = document.getElementById('plan-steps');
@@ -34,6 +35,7 @@ let textBeforeEditing = '';
 let wantsSync = false;
 let syncing = false;
 let problem = null;
+let swipeTimer = null;
 
 const planAt = (path) => ({ ...EMPTY_PLAN, ...plans[path] });
 const latestText = ({ text, draft }) => draft ?? text;
@@ -51,6 +53,7 @@ export function initPlan() {
   dateInput.addEventListener('change', () => dateInput.value && showDay(parseDateValue(dateInput.value)));
   onAction([stepsEl], { step: ({ step }) => showDay(addWeeks(selected, Number(step))) });
   onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day)) });
+  stripEl.addEventListener('scroll', waitForSwipeToSettle, { passive: true });
   onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)) });
 }
 
@@ -62,7 +65,7 @@ export function renderPlan() {
   const { text, isSynced = false, canSync = false } = currentStatus();
   titleEl.textContent = formatWeek(monday, new Date());
   if (document.activeElement !== dateInput) dateInput.value = formatIsoDate(selected);
-  stripEl.innerHTML = weekDays(monday).map(dayButtonHtml).join('');
+  renderStrip();
   dayTitleEl.textContent = formatLongDay(selected);
   todayButton.hidden = isEditing || isToday(selected);
   editButton.textContent = isEditing ? 'Done' : 'Edit';
@@ -87,6 +90,22 @@ function showDay(date, { isEntering = false } = {}) {
   savePlace();
   notifyChange();
   return isOtherWeek || isEntering || wasEditing ? syncPlan() : undefined;
+}
+
+function renderStrip() {
+  stripEl.innerHTML = [-1, 0, 1].map((step) => weekHtml(addWeeks(monday, step))).join('');
+  if (swipeTimer === null) stripEl.scrollLeft = stripEl.clientWidth;
+}
+
+function waitForSwipeToSettle() {
+  clearTimeout(swipeTimer);
+  swipeTimer = setTimeout(settleSwipe, SWIPE_SETTLE_MS);
+}
+
+function settleSwipe() {
+  swipeTimer = null;
+  const step = Math.round(stripEl.scrollLeft / stripEl.clientWidth) - 1;
+  if (step) showDay(addWeeks(selected, step));
 }
 
 function toggleSession(index) {
@@ -175,6 +194,10 @@ function keep(path, plan) {
   plans = { ...plans, [path]: plan };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
   notifyChange();
+}
+
+function weekHtml(weekMonday) {
+  return `<div class="plan-week">${weekDays(weekMonday).map(dayButtonHtml).join('')}</div>`;
 }
 
 function dayButtonHtml(date) {
