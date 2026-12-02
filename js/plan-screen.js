@@ -26,7 +26,8 @@ const syncText = document.getElementById('plan-sync-text');
 const syncButton = document.getElementById('plan-sync-button');
 
 let plans = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-const place = JSON.parse(localStorage.getItem(PLACE_KEY) ?? '{}');
+const readPlace = () => JSON.parse(localStorage.getItem(PLACE_KEY) ?? '{}');
+const place = readPlace();
 let selected = place.day ? parseDateValue(place.day) : new Date();
 let monday = weekStart(selected);
 let openSession = place.session ?? null;
@@ -43,6 +44,7 @@ const selectedText = () => latestText(planAt(dayPath(selected)));
 const openIndex = (sessions) => openSession ?? sessions.findIndex(({ lines }) => lines.length);
 const hasDrafts = () => Object.values(plans).some(({ draft }) => draft !== null);
 const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTime();
+const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
 
 export function initPlan() {
   textInput.addEventListener('input', () => setDraft(textInput.value));
@@ -56,10 +58,11 @@ export function initPlan() {
   onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day)) });
   stripEl.addEventListener('scroll', waitForSwipeToSettle, { passive: true });
   onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)) });
+  document.addEventListener('visibilitychange', showTodayOnNewDay);
 }
 
 export function enterPlan() {
-  return showDay(selected, { isEntering: true });
+  return showDay(isNewDay() ? new Date() : selected, { isEntering: true });
 }
 
 export function renderPlan() {
@@ -93,6 +96,10 @@ function showDay(date, { isEntering = false } = {}) {
   return isOtherWeek || isEntering || wasEditing ? syncPlan() : undefined;
 }
 
+function showTodayOnNewDay() {
+  if (document.visibilityState === 'visible' && !isEditing && isNewDay()) showDay(new Date());
+}
+
 function renderStrip() {
   stripEl.innerHTML = [-1, 0, 1].map((step) => weekHtml(addWeeks(monday, step))).join('');
   if (swipeTimer === null) stripEl.scrollLeft = stripEl.clientWidth;
@@ -122,7 +129,7 @@ function toggleSession(index) {
 }
 
 function savePlace() {
-  localStorage.setItem(PLACE_KEY, JSON.stringify({ day: formatIsoDate(selected), session: openSession }));
+  localStorage.setItem(PLACE_KEY, JSON.stringify({ day: formatIsoDate(selected), session: openSession, seenOn: formatIsoDate(new Date()) }));
 }
 
 function startEditing() {

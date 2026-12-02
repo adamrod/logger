@@ -258,7 +258,25 @@ test('coming back to the plan shows the day and training left open', async () =>
   await enterPlan();
   assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'same day');
   assertEqual(shown().includes('Wrist curls'), true, 'same training open');
-  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), session: 1 }, 'kept for next launch');
+  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), session: 1, seenOn: formatIsoDate(today) }, 'kept for next launch');
+});
+
+test('the first visit on a new day opens today, also when coming back to the app', async () => {
+  openPlan();
+  await pick(otherDay);
+  const yesterday = formatIsoDate(addDays(today, -1));
+  localStorage.setItem('logger.plan-place', JSON.stringify({ day: formatIsoDate(otherDay), session: null, seenOn: yesterday }));
+  await enterPlan();
+  assertEqual(element('plan-date').value, formatIsoDate(today), 'today on entering');
+  await pick(otherDay);
+  localStorage.setItem('logger.plan-place', JSON.stringify({ day: formatIsoDate(otherDay), session: null, seenOn: yesterday }));
+  document.dispatch('visibilitychange', {});
+  await settle();
+  assertEqual(element('plan-date').value, formatIsoDate(today), 'today on coming back');
+  await pick(otherDay);
+  document.dispatch('visibilitychange', {});
+  await settle();
+  assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'later the same day the chosen day stays');
 });
 
 test('today is one tap away from any other day', async () => {
