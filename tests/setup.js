@@ -28,6 +28,7 @@ function createElement() {
     querySelectorAll: () => [],
     scrollTo: () => {},
     scrollIntoView: () => {},
+    animate: () => {},
     getBoundingClientRect: () => ({ top: 0 }),
     style: {},
     classList: { add: () => {}, remove: () => {}, toggle: () => {} },

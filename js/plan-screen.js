@@ -1,7 +1,7 @@
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
-import { addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
+import { addDays, addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
 import { linkPlan, loggedTodayIn } from './plan-links.js';
 import { dayHtml } from './plan-view.js';
 import { getSettings, isSyncConfigured } from './settings.js';
@@ -10,6 +10,7 @@ const STORAGE_KEY = 'logger.plan-days';
 const PLACE_KEY = 'logger.plan-place';
 const EMPTY_PLAN = { text: '', draft: null };
 const SWIPE_SETTLE_MS = 100;
+const DAY_SWIPE_PX = 50;
 
 const titleEl = document.getElementById('plan-title');
 const stepsEl = document.getElementById('plan-steps');
@@ -38,6 +39,7 @@ let wantsSync = false;
 let syncing = false;
 let problem = null;
 let swipeTimer = null;
+let touchStart = null;
 
 const planAt = (path) => ({ ...EMPTY_PLAN, ...plans[path] });
 const latestText = ({ text, draft }) => draft ?? text;
@@ -58,6 +60,8 @@ export function initPlan(onLogPlanned) {
   onAction([stepsEl], { step: ({ step }) => showDay(sameWeekdayIn(addWeeks(monday, Number(step)), selected)) });
   onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day)) });
   stripEl.addEventListener('scroll', waitForSwipeToSettle, { passive: true });
+  sessionsEl.addEventListener('touchstart', startTouch, { passive: true });
+  sessionsEl.addEventListener('touchend', stepDayOnSwipe, { passive: true });
   onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)), 'log-planned': onLogPlanned });
   document.addEventListener('visibilitychange', showTodayOnNewDay);
 }
@@ -78,6 +82,7 @@ export function renderPlan() {
   dayTitleEl.textContent = formatLongDay(selected);
   todayButton.hidden = isEditing || (isToday(selected) && isSelectedWeekShown());
   editButton.textContent = isEditing ? 'Done' : 'Edit';
+  editButton.classList.toggle('is-editing', isEditing);
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
   const sessions = linkPlan(parseDay(selectedText()));
@@ -126,6 +131,19 @@ function showWeek(weekMonday) {
   monday = weekMonday;
   notifyChange();
   syncPlan();
+}
+
+function startTouch({ touches: [touch] }) {
+  touchStart = { x: touch.clientX, y: touch.clientY };
+}
+
+function stepDayOnSwipe({ changedTouches: [touch] }) {
+  const dx = touch.clientX - touchStart.x;
+  const dy = touch.clientY - touchStart.y;
+  if (Math.abs(dx) < DAY_SWIPE_PX || Math.abs(dx) < 2 * Math.abs(dy)) return;
+  const step = dx < 0 ? 1 : -1;
+  showDay(addDays(selected, step));
+  sessionsEl.animate([{ transform: `translateX(${step * 40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 
 function toggleSession(index) {

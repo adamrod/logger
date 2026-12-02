@@ -1,4 +1,4 @@
-const VERSION = 143;
+const VERSION = 144;
 const CACHE = `logger-v${VERSION}`;
 const APP_SHELL = [
   './',

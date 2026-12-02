@@ -279,6 +279,29 @@ test('the first visit on a new day opens today, also when coming back to the app
   assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'later the same day the chosen day stays');
 });
 
+function swipeDay(dx, dy = 0) {
+  element('plan-sessions').dispatch('touchstart', { touches: [{ clientX: 200, clientY: 300 }] });
+  element('plan-sessions').dispatch('touchend', { changedTouches: [{ clientX: 200 + dx, clientY: 300 + dy }] });
+  return settle();
+}
+
+test('swiping the day left shows the next day, right the previous one, across weeks too', async () => {
+  openPlan();
+  const sunday = addDays(monday, 6);
+  files[dayPath(addDays(sunday, 1))] = '# Next Monday';
+  await pick(sunday);
+  await swipeDay(-120);
+  assertEqual(element('plan-date').value, formatIsoDate(addDays(sunday, 1)), 'next day');
+  assertEqual(shown().includes('Next Monday'), true, 'next week loaded');
+  await swipeDay(120);
+  await swipeDay(120);
+  assertEqual(element('plan-date').value, formatIsoDate(addDays(sunday, -1)), 'two days back');
+  await swipeDay(30);
+  await swipeDay(-80, 120);
+  assertEqual(element('plan-date').value, formatIsoDate(addDays(sunday, -1)), 'short or mostly vertical moves keep the day');
+  await pick(today);
+});
+
 test('today is one tap away from any other day', async () => {
   openPlan();
   await step(2);
