@@ -710,8 +710,8 @@ li:first-child > .option-new { border-top: none; }
 .plan-details { font-size: 15px; font-weight: 400; color: var(--muted); text-align: right; }
 .plan-session-body { padding-bottom: 12px; }
 .plan-session-body:first-child { padding-top: 12px; }
-.plan-phase { margin: 10px 0 2px; }
-.plan-phase:first-child { margin-top: 0; }
+.plan-phase { margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid var(--row-divider); }
+.plan-phase:first-child { margin-top: 0; padding-top: 0; border-top: none; }
 .plan-note { padding: 2px 0; color: var(--muted); }
 .plan-item { padding: 3px 0; }
 .plan-item.is-nested { padding-left: 16px; }
