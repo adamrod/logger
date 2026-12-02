@@ -1,18 +1,22 @@
 import { onAction } from './events.js';
 import { formatLongDay } from './format.js';
-import { plannedFor } from './plan.js';
+import { plannedFor, plannedSet, plannedTargets } from './plan.js';
 import { loggedTodayIn } from './plan-links.js';
 import { syncPlans, todayPlan } from './plan-screen.js';
 import { dayHtml } from './plan-view.js';
 
-const rowEl = document.getElementById('log-plan');
-const rowText = document.getElementById('log-plan-text');
+const planButton = document.getElementById('log-plan');
+const targets = {
+  reps: document.getElementById('target-reps'),
+  rpe: document.getElementById('target-rpe'),
+  weight: document.getElementById('target-weight'),
+};
 const sheetEl = document.getElementById('plan-sheet');
 const sheetTitle = document.getElementById('plan-sheet-title');
 const sheetSessions = document.getElementById('plan-sheet-sessions');
 
 export function initLogPlan(onLogPlanned) {
-  rowEl.addEventListener('click', openSheet);
+  planButton.addEventListener('click', openSheet);
   document.getElementById('plan-sheet-close').addEventListener('click', () => sheetEl.close());
   sheetEl.addEventListener('click', (event) => event.target === sheetEl && sheetEl.close());
   onAction([sheetSessions], {
@@ -25,9 +29,14 @@ export function initLogPlan(onLogPlanned) {
 
 export function renderLogPlan(exercise, variant) {
   const sessions = todayPlan();
-  rowEl.hidden = !sessions.length;
-  rowText.textContent = plannedFor(sessions, exercise, variant)?.text ?? sessionNames(sessions);
+  planButton.hidden = !sessions.length;
+  const planned = plannedFor(sessions, exercise, variant);
+  showTargets(planned ? plannedSet(planned.text) : null);
   if (sheetEl.open) renderSheet(sessions);
+}
+
+function showTargets(planned) {
+  Object.entries(plannedTargets(planned)).forEach(([field, text]) => { targets[field].textContent = text; });
 }
 
 function openSheet() {
@@ -40,5 +49,3 @@ function renderSheet(sessions) {
   sheetTitle.textContent = formatLongDay(new Date());
   sheetSessions.innerHTML = dayHtml(sessions, { isDone: loggedTodayIn(sessions) });
 }
-
-const sessionNames = (sessions) => sessions.map(({ name }) => name).filter(Boolean).join(' · ');

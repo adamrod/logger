@@ -46,6 +46,7 @@
           <div class="label-actions">
             <button type="button" class="btn-text" id="variant-new" data-action="start-add">+ Variant</button>
             <button type="button" class="btn-text" id="note-toggle" aria-controls="note-field" aria-expanded="false">+ Notes</button>
+            <button type="button" class="btn-text" id="log-plan" aria-haspopup="dialog" aria-controls="plan-sheet" hidden>Plan</button>
             <a class="text-link" id="analysis-link" href="#analysis">Analysis</a>
           </div>
         </div>
@@ -87,18 +88,13 @@
         </form>
       </div>
 
-      <button type="button" class="log-plan" id="log-plan" aria-haspopup="dialog" aria-controls="plan-sheet" hidden>
-        <span class="label">Plan</span>
-        <span class="log-plan-text" id="log-plan-text"></span>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-
       <div class="log-controls" id="log-controls">
         <div class="set-fields">
           <div class="set-pair">
             <div class="field">
               <div class="label-row">
                 <label class="label" for="reps">Reps</label>
+                <span class="label" id="target-reps"></span>
               </div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-action="step" data-field="reps" data-steps="-1" aria-label="Decrease repetitions">−</button>
@@ -109,6 +105,7 @@
             <div class="field">
               <div class="label-row">
                 <span class="label" id="rpe-label">RPE</span>
+                <span class="label" id="target-rpe"></span>
               </div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-action="step" data-field="rpe" data-steps="-1" aria-label="Decrease RPE">−</button>
@@ -120,6 +117,7 @@
           <div class="field">
             <div class="label-row">
               <label class="label" for="weight">Weight</label>
+              <span class="label" id="target-weight"></span>
             </div>
             <div class="stepper">
               <button type="button" class="step-btn" data-action="step" data-field="weight" data-steps="-1" aria-label="Decrease weight">−</button>

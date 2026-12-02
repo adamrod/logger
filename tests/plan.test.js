@@ -1,4 +1,4 @@
-import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedFor, plannedSet, weekDays, weekStart } from '../js/plan.js';
+import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedFor, plannedSet, plannedTargets, weekDays, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
 
 const DAY = `# Climb, Murall, 2 h
@@ -100,8 +100,17 @@ test('the plan for an exercise is its variant line, or else the line for the exe
   assertEqual(plannedFor(sessions, 'Wrist curls', ''), undefined);
 });
 
-test('the planned reps and weight are read from the dose', () => {
-  assertEqual(JSON.stringify(plannedSet('3 sets of 5 × 80 kg @8, rest 3 min')), JSON.stringify({ reps: 5, weight: 80 }));
-  assertEqual(JSON.stringify(plannedSet('set 1 of 3 × 42.5 kg. Sets 2–3 of 3 × 45 kg')), JSON.stringify({ reps: 3, weight: 42.5 }));
+test('the planned sets, reps, weight and RPE are read from the dose', () => {
+  const read = (dose) => JSON.stringify(plannedSet(dose));
+  assertEqual(read('3 sets of 5 × 80 kg @8, rest 3 min'), JSON.stringify({ sets: 3, reps: 5, weight: 80, rpe: '8' }));
+  assertEqual(read('2 sets of 10 × 23 kg @7–8'), JSON.stringify({ sets: 2, reps: 10, weight: 23, rpe: '7–8' }));
+  assertEqual(read('set 1 of 3 × 42.5 kg. Sets 2–3 of 3 × 45 kg, if set 1 felt @7'), JSON.stringify({ sets: 1, reps: 3, weight: 42.5, rpe: '' }));
   assertEqual(plannedSet('4 sets of 10 s'), null);
+});
+
+test('the planned set shows as targets beside reps, RPE and weight', () => {
+  const targets = (dose) => Object.values(plannedTargets(plannedSet(dose))).join('|');
+  assertEqual(targets('3 sets of 5 × 80 kg @8'), 'Plan 3 sets of 5|Plan 8|Plan 80 kg');
+  assertEqual(targets('set 1 of 3 × 42.5 kg'), 'Plan 3||Plan 42.5 kg');
+  assertEqual(Object.values(plannedTargets(null)).join('|'), '||');
 });

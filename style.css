@@ -944,24 +944,6 @@ li:first-child > .option-new { border-top: none; }
 .competition-log-buttons [data-result="top"][aria-pressed="true"] { border-color: var(--muted); background: var(--bar); }
 .competition-log-buttons [aria-pressed="true"]:disabled { opacity: 1; }
 
-.log-plan {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 12px 10px 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: none;
-  font-size: 15px;
-  line-height: 20px;
-  text-align: left;
-}
-.log-plan .label { flex: none; }
-.log-plan-text { flex: 1; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.log-plan .icon { flex: none; color: var(--muted); }
-
 .plan-planned {
   display: flex;
   align-items: center;
@@ -1013,3 +995,6 @@ li:first-child > .option-new { border-top: none; }
 .plan-sheet .plan-sessions { margin: 0; }
 
 @keyframes sheet-up { from { transform: translateY(100%); } }
+
+.log-form .label-actions { margin-right: -8px; }
+.log-form .label-actions > * { padding: 0 8px; white-space: nowrap; }

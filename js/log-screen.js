@@ -142,7 +142,8 @@ export function showExercise(exercise) {
 
 export function logPlanned({ exercise, variant, dose }) {
   if (variant) saveChosenVariant(exercise, variant);
-  chooseExercise(exercise, variant || variantFor(exercise), plannedSet(dose));
+  const planned = plannedSet(dose);
+  chooseExercise(exercise, variant || variantFor(exercise), planned && { reps: planned.reps, weight: planned.weight });
 }
 
 function selectExercise(exercise) {
