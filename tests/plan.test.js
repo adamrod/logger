@@ -1,4 +1,4 @@
-import { addWeeks, dayPath, formatWeek, parseDay, weekDays, weekStart } from '../js/plan.js';
+import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedFor, plannedSet, weekDays, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
 
 const DAY = `# Climb, Murall, 2 h
@@ -76,4 +76,32 @@ test('text before any heading belongs to a session without a name', () => {
 test('an empty day has no sessions', () => {
   assertEqual(parseDay('').length, 0);
   assertEqual(parseDay('\n  \n').length, 0);
+});
+
+const LOGGED = { 'Edge lifting 25 mm': ['Left', 'Right'], 'Pull ups': ['Bar', 'Rings'], 'Wrist curls': ['Barbell sitting'] };
+const linked = (text) => linkDay(parseDay(text), Object.keys(LOGGED), (exercise) => LOGGED[exercise] ?? []);
+const linksOf = (text) => linked(text)[0].lines.map(({ exercise = '-', variant = '-' }) => `${exercise}|${variant}`);
+
+test('an item named like a logged exercise, or exercise and variant, links to it', () => {
+  assertEqual(linksOf('# Gym\n- Pull ups, Rings: 3 sets of 4 × 40 kg @8\n- pull ups: 3 sets of 5\n- Pull ups, Chin ups: 3 sets of 5\n- Treadmill: 5 min').join(),
+    'Pull ups|Rings,Pull ups|,-|-,-|-');
+});
+
+test('a sub-step named like a variant links to the exercise above it, other sub-steps link on their own', () => {
+  const text = '# Climb\n- Edge lifting 25 mm: rest 3 min\n  - Ramp-up: 1×3 @ 20 kg\n  - Right: 3 sets of 3 × 50 kg @8\n- Elbow rehab\n  - Right: 3 sets of 7\n  - Wrist curls, Barbell sitting: 3 sets of 7 × 56 kg';
+  assertEqual(linksOf(text).join(), 'Edge lifting 25 mm|,-|-,Edge lifting 25 mm|Right,-|-,-|-,Wrist curls|Barbell sitting');
+});
+
+test('the plan for an exercise is its variant line, or else the line for the exercise as a whole', () => {
+  const sessions = linked('# Climb\n- Edge lifting 25 mm: rest 3 min\n  - Right: 3 sets of 3 × 50 kg @8\n\n# Gym\n- Pull ups, Rings: 3 sets of 4 × 40 kg');
+  assertEqual(plannedFor(sessions, 'Edge lifting 25 mm', 'Right').text, '3 sets of 3 × 50 kg @8');
+  assertEqual(plannedFor(sessions, 'Edge lifting 25 mm', 'Left').text, 'rest 3 min');
+  assertEqual(plannedFor(sessions, 'Pull ups', 'Bar'), undefined);
+  assertEqual(plannedFor(sessions, 'Wrist curls', ''), undefined);
+});
+
+test('the planned reps and weight are read from the dose', () => {
+  assertEqual(JSON.stringify(plannedSet('3 sets of 5 × 80 kg @8, rest 3 min')), JSON.stringify({ reps: 5, weight: 80 }));
+  assertEqual(JSON.stringify(plannedSet('set 1 of 3 × 42.5 kg. Sets 2–3 of 3 × 45 kg')), JSON.stringify({ reps: 3, weight: 42.5 }));
+  assertEqual(plannedSet('4 sets of 10 s'), null);
 });

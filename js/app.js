@@ -12,8 +12,8 @@ import { enterDay, initDay, renderDay } from './day-screen.js';
 import { onChange } from './events.js';
 import { forgetLoggedNames } from './exercises.js';
 import { initKeepAwake } from './keep-awake.js';
-import { currentExercise, initLog, renderLog, revealSets } from './log-screen.js';
-import { enterPlan, initPlan, renderPlan } from './plan-screen.js';
+import { currentExercise, initLog, logPlanned, renderLog, revealSets } from './log-screen.js';
+import { enterPlan, initPlan, renderPlan, syncPlans } from './plan-screen.js';
 import { initSettings, renderSettings } from './settings-screen.js';
 import { initAutoSync } from './sync.js';
 import { initSyncStatus, renderSyncStatus } from './sync-status.js';
@@ -98,6 +98,11 @@ function goTo(screen) {
   route();
 }
 
+function showPlanned(planned) {
+  goTo('log');
+  logPlanned(planned);
+}
+
 function letIosShowPressedButtons() {}
 
 function snapPageBackAfterKeyboard() {
@@ -115,7 +120,7 @@ initBodyWeight();
 initAnalysis();
 initDay();
 initDayCalendar();
-initPlan();
+initPlan(showPlanned);
 initSettings();
 initSyncStatus();
 initUndoButtons(showReplayed);
@@ -128,4 +133,5 @@ document.addEventListener('touchstart', letIosShowPressedButtons, { passive: tru
 route();
 
 initAutoSync();
+syncPlans();
 initKeepAwake();

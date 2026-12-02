@@ -110,7 +110,7 @@ test('swiping the strip to the next week shows and loads it, keeping the chosen 
   assertEqual(strip.innerHTML.includes(`data-day="${formatIsoDate(today)}"
     aria-label`), true, 'chosen day still in the strip');
   assertEqual(strip.innerHTML.includes('aria-pressed="true"'), true, 'chosen day still marked');
-  assertEqual(requests.length, 7, 'next week loaded');
+  assertEqual(requests.length, 8, 'next week loaded, and today kept fresh for the Sets screen');
   assertEqual(strip.scrollLeft, 390, 'back on the middle week');
   delete strip.clientWidth;
   await pick(today);

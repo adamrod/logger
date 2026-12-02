@@ -87,6 +87,12 @@
         </form>
       </div>
 
+      <button type="button" class="log-plan" id="log-plan" aria-haspopup="dialog" aria-controls="plan-sheet" hidden>
+        <span class="label">Plan</span>
+        <span class="log-plan-text" id="log-plan-text"></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+
       <div class="log-controls" id="log-controls">
         <div class="set-fields">
           <div class="set-pair">
@@ -151,6 +157,14 @@
         </div>
       </div>
     </div>
+
+    <dialog class="plan-sheet" id="plan-sheet" aria-labelledby="plan-sheet-title">
+      <div class="plan-sheet-head">
+        <h2 class="plan-sheet-title" id="plan-sheet-title"></h2>
+        <button type="button" class="btn-text" id="plan-sheet-close">Done</button>
+      </div>
+      <div class="plan-sessions" id="plan-sheet-sessions"></div>
+    </dialog>
 
     <section class="history" aria-labelledby="history-heading">
       <div class="section-head">

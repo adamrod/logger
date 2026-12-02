@@ -1,6 +1,7 @@
 import { createEntryEditor } from './entry-editor.js';
 import { allExercises, allVariants } from './exercises.js';
 import { initExerciseNote, renderExerciseNote, showNote } from './exercise-note.js';
+import { initLogPlan, renderLogPlan } from './log-plan.js';
 import { highlightExercise, initExercisePicker, renderExercisePicker } from './exercise-picker.js';
 import { highlightVariants, initVariantPicker, renderVariantPicker } from './variant-picker.js';
 import { onAction } from './events.js';
@@ -8,6 +9,7 @@ import { roundValue } from './format.js';
 import { arrivingEntries, fadeOutEntries, leavingEntries, revealEntries, revealNewest } from './history.js';
 import { onHoldStep } from './hold-step.js';
 import { DECIMAL, INTEGER, bindNumberInput, stepInput } from './number-field.js';
+import { plannedSet } from './plan.js';
 import { NO_RPE, formatRpe, stepRpe } from './rpe.js';
 import { setHistoryHtml, variantOf } from './set-history.js';
 import { getSettings, updateSettings } from './settings.js';
@@ -74,6 +76,7 @@ export function initLog() {
   initExercisePicker(selectExercise);
   initVariantPicker(selectVariant);
   initExerciseNote();
+  initLogPlan(logPlanned);
   fillForm(lastSetOf(currentExercise()) ?? EMPTY_SET);
   onAction([controls, historyEl, allVariantsToggle], actions);
   onHoldStep(controls, actions.step);
@@ -86,6 +89,7 @@ export function renderLog() {
   renderExercisePicker(exercise);
   renderExerciseNote(exercise);
   renderVariantPicker(exercise, isEditing() ? editedVariant : currentVariant());
+  renderLogPlan(exercise, isEditing() ? editedVariant : currentVariant());
   editor.render();
   updateSaveButtons();
   const exerciseSets = sets.getEntries().filter((entry) => entry.exercise === exercise);
@@ -136,11 +140,20 @@ export function showExercise(exercise) {
   }
 }
 
+export function logPlanned({ exercise, variant, dose }) {
+  if (variant) saveChosenVariant(exercise, variant);
+  chooseExercise(exercise, variant || variantFor(exercise), plannedSet(dose));
+}
+
 function selectExercise(exercise) {
+  chooseExercise(exercise, variantFor(exercise));
+}
+
+function chooseExercise(exercise, variant, plannedWork = null) {
   selected = exercise;
-  selectedVariant = variantFor(exercise);
+  selectedVariant = variant;
   editor.stopEditing();
-  fillForm(lastSetOfVariant(exercise, selectedVariant) ?? lastSetOf(exercise) ?? EMPTY_SET);
+  fillForm({ ...(lastSetOfVariant(exercise, variant) ?? lastSetOf(exercise) ?? EMPTY_SET), ...plannedWork });
   renderLog();
 }
 

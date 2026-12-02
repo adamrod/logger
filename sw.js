@@ -1,4 +1,4 @@
-const VERSION = 142;
+const VERSION = 143;
 const CACHE = `logger-v${VERSION}`;
 const APP_SHELL = [
   './',
@@ -50,12 +50,15 @@ const APP_SHELL = [
   'js/keep-awake.js',
   'js/line-chart.js',
   'js/month-calendar.js',
+  'js/log-plan.js',
   'js/log-screen.js',
   'js/name-list.js',
   'js/number-field.js',
   'js/picker-menu.js',
+  'js/plan-links.js',
   'js/plan-screen.js',
   'js/plan.js',
+  'js/plan-view.js',
   'js/set-history.js',
   'js/rpe.js',
   'js/settings-screen.js',

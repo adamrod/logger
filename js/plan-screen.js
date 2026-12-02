@@ -1,8 +1,9 @@
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
-import { CHEVRON_ICON } from './icons.js';
 import { addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
+import { linkPlan, loggedTodayIn } from './plan-links.js';
+import { dayHtml } from './plan-view.js';
 import { getSettings, isSyncConfigured } from './settings.js';
 
 const STORAGE_KEY = 'logger.plan-days';
@@ -46,7 +47,7 @@ const hasDrafts = () => Object.values(plans).some(({ draft }) => draft !== null)
 const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTime();
 const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
 
-export function initPlan() {
+export function initPlan(onLogPlanned) {
   textInput.addEventListener('input', () => setDraft(textInput.value));
   textInput.addEventListener('change', syncPlan);
   syncButton.addEventListener('click', syncPlan);
@@ -57,13 +58,17 @@ export function initPlan() {
   onAction([stepsEl], { step: ({ step }) => showDay(sameWeekdayIn(addWeeks(monday, Number(step)), selected)) });
   onAction([stripEl], { pick: ({ day }) => showDay(parseDateValue(day)) });
   stripEl.addEventListener('scroll', waitForSwipeToSettle, { passive: true });
-  onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)) });
+  onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)), 'log-planned': onLogPlanned });
   document.addEventListener('visibilitychange', showTodayOnNewDay);
 }
 
 export function enterPlan() {
   return showDay(isNewDay() ? new Date() : selected, { isEntering: true });
 }
+
+export const todayPlan = () => linkPlan(parseDay(latestText(planAt(dayPath(new Date())))));
+
+export const syncPlans = () => syncPlan();
 
 export function renderPlan() {
   const { text, isSynced = false, canSync = false } = currentStatus();
@@ -75,7 +80,8 @@ export function renderPlan() {
   editButton.textContent = isEditing ? 'Done' : 'Edit';
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
-  sessionsEl.innerHTML = dayHtml(parseDay(selectedText()));
+  const sessions = linkPlan(parseDay(selectedText()));
+  sessionsEl.innerHTML = dayHtml(sessions, { open: openIndex(sessions), isDone: isToday(selected) ? loggedTodayIn(sessions) : () => false });
   editorEl.hidden = !isEditing;
   syncEl.hidden = !isSyncConfigured();
   syncEl.classList.toggle('is-synced', isSynced);
@@ -180,7 +186,7 @@ async function syncPlan() {
 
 function pathsToSync() {
   const drafted = Object.keys(plans).filter((path) => plans[path].draft !== null);
-  return [...new Set([...weekDays(monday).map(dayPath), ...drafted])];
+  return [...new Set([...weekDays(monday).map(dayPath), dayPath(new Date()), ...drafted])];
 }
 
 async function syncDay(path) {
@@ -223,28 +229,4 @@ function dayButtonHtml(date) {
     <span class="plan-day-date">${date.getDate()}</span>
     <span class="plan-day-name">${escapeHtml(name)}</span>
   </button>`;
-}
-
-function dayHtml(sessions) {
-  if (!sessions.length) return '<p class="empty">Nothing planned</p>';
-  const open = openIndex(sessions);
-  const canCollapse = sessions.length > 1;
-  return sessions.map((session, index) => sessionHtml(session, index, { isOpen: !canCollapse || index === open, canCollapse })).join('');
-}
-
-function sessionHtml({ name, details, lines }, index, { isOpen, canCollapse }) {
-  const title = `<span>${escapeHtml(name)}</span>${details ? `<span class="plan-details">${escapeHtml(details)}</span>` : ''}`;
-  const isToggle = canCollapse && name && lines.length;
-  const head = isToggle
-    ? `<button type="button" class="plan-session-name" data-action="session" data-index="${index}" aria-expanded="${isOpen}">${title}${CHEVRON_ICON}</button>`
-    : `<span class="plan-session-name">${title}</span>`;
-  const body = (isOpen || !name) && lines.length ? `<div class="plan-session-body">${lines.map(lineHtml).join('')}</div>` : '';
-  return `<section class="plan-session">${name ? `<h3>${head}</h3>` : ''}${body}</section>`;
-}
-
-function lineHtml({ kind, what, text, isNested }) {
-  if (kind === 'phase') return `<h4 class="label plan-phase">${escapeHtml(text)}</h4>`;
-  if (kind === 'text') return `<p class="plan-note">${escapeHtml(text)}</p>`;
-  const dose = `<span class="plan-dose">${escapeHtml(text)}</span>`;
-  return `<p class="plan-item${isNested ? ' is-nested' : ''}">${what ? `${escapeHtml(what)} ${dose}` : escapeHtml(text)}</p>`;
 }

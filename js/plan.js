@@ -3,6 +3,7 @@ import { formatIsoDate, formatShortDay } from './format.js';
 const SESSION = /^#\s+(.*)$/;
 const PHASE = /^##\s+(.*)$/;
 const ITEM = /^(\s*)[-*]\s+(.*)$/;
+const PLANNED_SET = /(\d+) × (\d+(?:\.\d+)?) kg/;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 
@@ -54,3 +55,43 @@ function lineOf(line) {
   if (!dose.length) return { kind: 'item', isNested, what: '', text: what.trim() };
   return { kind: 'item', isNested, what: what.trim(), text: dose.join(': ').trim() };
 }
+
+export function linkDay(sessions, exercises, variantsOf) {
+  return sessions.map((session) => ({ ...session, lines: linkLines(session.lines, exercises, variantsOf) }));
+}
+
+export function plannedFor(sessions, exercise, variant) {
+  const items = sessions.flatMap(({ lines }) => lines).filter((line) => line.exercise === exercise);
+  return items.find((line) => line.variant === variant) ?? items.find((line) => !line.variant);
+}
+
+export function plannedSet(dose) {
+  const match = dose.match(PLANNED_SET);
+  return match ? { reps: Number(match[1]), weight: Number(match[2]) } : null;
+}
+
+function linkLines(lines, exercises, variantsOf) {
+  let parent = null;
+  return lines.map((line) => {
+    if (line.kind !== 'item') return line;
+    const name = line.what || line.text;
+    const link = (line.isNested && variantLink(name, parent, variantsOf)) || exerciseLink(name, exercises, variantsOf);
+    if (!line.isNested) parent = link;
+    return link ? { ...line, ...link } : line;
+  });
+}
+
+function variantLink(name, parent, variantsOf) {
+  const variant = parent && !parent.variant && knownName(variantsOf(parent.exercise), name);
+  return variant ? { exercise: parent.exercise, variant } : null;
+}
+
+function exerciseLink(name, exercises, variantsOf) {
+  const exercise = knownName(exercises, name);
+  if (exercise) return { exercise, variant: '' };
+  const [base, ...variant] = name.split(',');
+  const named = knownName(exercises, base.trim());
+  return named ? variantLink(variant.join(',').trim(), { exercise: named, variant: '' }, variantsOf) : null;
+}
+
+const knownName = (names, name) => names.find((known) => known.toLowerCase() === name.toLowerCase());

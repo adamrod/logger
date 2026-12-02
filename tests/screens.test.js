@@ -3,8 +3,10 @@ import { initBodyWeight, renderBodyWeight } from '../js/body-weight-screen.js';
 import { enterDay, initDay, renderDay } from '../js/day-screen.js';
 import { onChange } from '../js/events.js';
 import { noteOf } from '../js/exercises.js';
+import { parseDay } from '../js/plan.js';
+import { linkPlan, loggedTodayIn } from '../js/plan-links.js';
 import { formatIsoDate, roundValue } from '../js/format.js';
-import { currentExercise, currentVariant, initLog, renderLog, revealSets } from '../js/log-screen.js';
+import { currentExercise, currentVariant, initLog, logPlanned, renderLog, revealSets } from '../js/log-screen.js';
 import { bodyWeightGoals, bodyWeights, sets } from '../js/store.js';
 import { nextUndo, trackPlace } from '../js/undo.js';
 import { assertEqual, test } from './harness.js';
@@ -113,6 +115,29 @@ test('editing variants scrolls the chips back to the start, where the add button
   element('variant-chips').scrollLeft = 120;
   click('variant-picker', { action: 'toggle-edit' });
   assertEqual(element('variant-chips').scrollLeft, 0);
+});
+
+test('logging a planned exercise picks it and its variant and fills in the planned reps and weight', () => {
+  openScreens();
+  sets.add({ exercise: 'Hangboard', variant: 'Left', reps: 3, weight: 20 });
+  sets.add({ exercise: 'Hangboard', variant: 'Right', reps: 3, weight: 25 });
+  logPlanned({ exercise: 'Hangboard', variant: 'Left', dose: '3 sets of 5 × 30 kg @8' });
+  assertEqual(`${currentExercise()} ${currentVariant()}`, 'Hangboard Left');
+  assertEqual(shownSet().join(), '5,30', 'planned set filled in');
+  logPlanned({ exercise: 'Hangboard', variant: '', dose: 'rest 3 min' });
+  assertEqual(currentVariant(), 'Left', 'a plan without a variant keeps the chosen one');
+  assertEqual(shownSet().join(), '3,20', 'a dose without a set leaves the last set');
+});
+
+test('a planned exercise is done once logged today, and one split into variants once each of them is', () => {
+  sets.add({ exercise: 'Finger rolls', variant: 'Right', reps: 8, weight: 30, timestamp: '2020-01-01T10:00:00.000Z' });
+  sets.add({ exercise: 'Finger rolls', variant: 'Left', reps: 8, weight: 30 });
+  const sessions = linkPlan(parseDay('# Gym\n- Finger rolls: rest 2 min\n  - Left: 3 sets of 8\n  - Right: 3 sets of 8\n- Zercher squat, Wide: 3 sets of 5'));
+  const isDone = loggedTodayIn(sessions);
+  const doneOf = () => sessions[0].lines.map((line) => line.exercise && isDone(line)).join();
+  assertEqual(doneOf(), 'false,true,false,');
+  sets.add({ exercise: 'Finger rolls', variant: 'Right', reps: 8, weight: 30 });
+  assertEqual(doneOf(), 'true,true,true,');
 });
 
 test('step buttons move reps and weight by one without going below zero', () => {
