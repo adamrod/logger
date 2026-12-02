@@ -13,7 +13,7 @@ import { onChange } from './events.js';
 import { forgetLoggedNames } from './exercises.js';
 import { initKeepAwake } from './keep-awake.js';
 import { currentExercise, initLog, logPlanned, renderLog, revealSets } from './log-screen.js';
-import { enterPlan, initPlan, renderPlan, syncPlans } from './plan-screen.js';
+import { enterPlan, initPlan, renderPlan, syncPlan } from './plan-screen.js';
 import { initSettings, renderSettings } from './settings-screen.js';
 import { initAutoSync } from './sync.js';
 import { initSyncStatus, renderSyncStatus } from './sync-status.js';
@@ -133,5 +133,5 @@ document.addEventListener('touchstart', letIosShowPressedButtons, { passive: tru
 route();
 
 initAutoSync();
-syncPlans();
+syncPlan();
 initKeepAwake();

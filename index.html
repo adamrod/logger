@@ -94,7 +94,6 @@
             <div class="field">
               <div class="label-row">
                 <label class="label" for="reps">Reps</label>
-                <span class="label" id="target-reps"></span>
               </div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-action="step" data-field="reps" data-steps="-1" aria-label="Decrease repetitions">−</button>
@@ -105,7 +104,6 @@
             <div class="field">
               <div class="label-row">
                 <span class="label" id="rpe-label">RPE</span>
-                <span class="label" id="target-rpe"></span>
               </div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-action="step" data-field="rpe" data-steps="-1" aria-label="Decrease RPE">−</button>
@@ -117,7 +115,6 @@
           <div class="field">
             <div class="label-row">
               <label class="label" for="weight">Weight</label>
-              <span class="label" id="target-weight"></span>
             </div>
             <div class="stepper">
               <button type="button" class="step-btn" data-action="step" data-field="weight" data-steps="-1" aria-label="Decrease weight">−</button>
@@ -157,11 +154,13 @@
     </div>
 
     <dialog class="plan-sheet" id="plan-sheet" aria-labelledby="plan-sheet-title">
-      <div class="plan-sheet-head">
-        <h2 class="plan-sheet-title" id="plan-sheet-title"></h2>
-        <button type="button" class="btn-text" id="plan-sheet-close">Done</button>
+      <div class="plan-sheet-body">
+        <div class="plan-sheet-head">
+          <h2 class="plan-sheet-title" id="plan-sheet-title"></h2>
+          <button type="button" class="btn-text" id="plan-sheet-close">Done</button>
+        </div>
+        <div class="plan-sessions" id="plan-sheet-sessions"></div>
       </div>
-      <div class="plan-sessions" id="plan-sheet-sessions"></div>
     </dialog>
 
     <section class="history" aria-labelledby="history-heading">

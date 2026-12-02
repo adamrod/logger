@@ -3,7 +3,7 @@ import { formatIsoDate, formatShortDay } from './format.js';
 const SESSION = /^#\s+(.*)$/;
 const PHASE = /^##\s+(.*)$/;
 const ITEM = /^(\s*)[-*]\s+(.*)$/;
-const PLANNED_SET = /(?:(\d+) sets of )?(\d+) × (\d+(?:\.\d+)?) kg(?: @(\d+(?:–\d+)?))?/;
+const PLANNED_SET = /(\d+) × (\d+(?:\.\d+)?) kg/;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 
@@ -60,26 +60,9 @@ export function linkDay(sessions, exercises, variantsOf) {
   return sessions.map((session) => ({ ...session, lines: linkLines(session.lines, exercises, variantsOf) }));
 }
 
-export function plannedFor(sessions, exercise, variant) {
-  const items = sessions.flatMap(({ lines }) => lines).filter((line) => line.exercise === exercise);
-  return items.find((line) => line.variant === variant) ?? items.find((line) => !line.variant);
-}
-
 export function plannedSet(dose) {
   const match = dose.match(PLANNED_SET);
-  if (!match) return null;
-  const [, sets, reps, weight, rpe = ''] = match;
-  return { sets: Number(sets ?? 1), reps: Number(reps), weight: Number(weight), rpe };
-}
-
-export function plannedTargets(planned) {
-  if (!planned) return { reps: '', rpe: '', weight: '' };
-  const { sets, reps, weight, rpe } = planned;
-  return {
-    reps: `Plan ${sets > 1 ? `${sets} sets of ${reps}` : reps}`,
-    rpe: rpe && `Plan ${rpe}`,
-    weight: `Plan ${weight} kg`,
-  };
+  return match ? { reps: Number(match[1]), weight: Number(match[2]) } : null;
 }
 
 function linkLines(lines, exercises, variantsOf) {
@@ -101,9 +84,10 @@ function variantLink(name, parent, variantsOf) {
 function exerciseLink(name, exercises, variantsOf) {
   const exercise = knownName(exercises, name);
   if (exercise) return { exercise, variant: '' };
-  const [base, ...variant] = name.split(',');
+  const [base, ...rest] = name.split(',');
   const named = knownName(exercises, base.trim());
-  return named ? variantLink(variant.join(',').trim(), { exercise: named, variant: '' }, variantsOf) : null;
+  const variant = named && knownName(variantsOf(named), rest.join(',').trim());
+  return variant ? { exercise: named, variant } : null;
 }
 
 const knownName = (names, name) => names.find((known) => known.toLowerCase() === name.toLowerCase());

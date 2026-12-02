@@ -72,8 +72,6 @@ export function enterPlan() {
 
 export const todayPlan = () => linkPlan(parseDay(latestText(planAt(dayPath(new Date())))));
 
-export const syncPlans = () => syncPlan();
-
 export function renderPlan() {
   const { text, isSynced = false, canSync = false } = currentStatus();
   titleEl.textContent = formatWeek(monday, new Date());
@@ -182,7 +180,7 @@ function currentStatus() {
   return { text: 'Synced', isSynced: true };
 }
 
-async function syncPlan() {
+export async function syncPlan() {
   if (!isSyncConfigured()) return;
   wantsSync = true;
   if (syncing) return;

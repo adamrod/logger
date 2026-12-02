@@ -1,13 +1,13 @@
 import { createEntryEditor } from './entry-editor.js';
 import { allExercises, allVariants } from './exercises.js';
 import { initExerciseNote, renderExerciseNote, showNote } from './exercise-note.js';
-import { initLogPlan, renderLogPlan } from './log-plan.js';
 import { highlightExercise, initExercisePicker, renderExercisePicker } from './exercise-picker.js';
 import { highlightVariants, initVariantPicker, renderVariantPicker } from './variant-picker.js';
 import { onAction } from './events.js';
 import { roundValue } from './format.js';
 import { arrivingEntries, fadeOutEntries, leavingEntries, revealEntries, revealNewest } from './history.js';
 import { onHoldStep } from './hold-step.js';
+import { initLogPlan, renderLogPlan } from './log-plan.js';
 import { DECIMAL, INTEGER, bindNumberInput, stepInput } from './number-field.js';
 import { plannedSet } from './plan.js';
 import { NO_RPE, formatRpe, stepRpe } from './rpe.js';
@@ -89,7 +89,7 @@ export function renderLog() {
   renderExercisePicker(exercise);
   renderExerciseNote(exercise);
   renderVariantPicker(exercise, isEditing() ? editedVariant : currentVariant());
-  renderLogPlan(exercise, isEditing() ? editedVariant : currentVariant());
+  renderLogPlan();
   editor.render();
   updateSaveButtons();
   const exerciseSets = sets.getEntries().filter((entry) => entry.exercise === exercise);
@@ -142,8 +142,7 @@ export function showExercise(exercise) {
 
 export function logPlanned({ exercise, variant, dose }) {
   if (variant) saveChosenVariant(exercise, variant);
-  const planned = plannedSet(dose);
-  chooseExercise(exercise, variant || variantFor(exercise), planned && { reps: planned.reps, weight: planned.weight });
+  chooseExercise(exercise, variant || variantFor(exercise), plannedSet(dose));
 }
 
 function selectExercise(exercise) {

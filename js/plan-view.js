@@ -31,7 +31,7 @@ function plannedHtml(line, isDone) {
   const { exercise, variant, text, what } = line;
   return `<button type="button" class="${itemClass(line)} plan-planned${isDone ? ' is-done' : ''}" data-action="log-planned"
     data-exercise="${escapeHtml(exercise)}" data-variant="${escapeHtml(variant)}" data-dose="${escapeHtml(what ? text : '')}">
-    <span>${itemTextHtml(line)}</span>${isDone ? CHECK_ICON : CHEVRON_ICON}
+    <span>${itemTextHtml(line)}${isDone ? '<span class="visually-hidden">, done</span>' : ''}</span>${isDone ? CHECK_ICON : CHEVRON_ICON}
   </button>`;
 }
 
