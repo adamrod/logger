@@ -256,7 +256,7 @@ li:first-child > .option-new { border-top: none; }
 .chip[aria-pressed="true"] { border-color: var(--muted); background: var(--fill); }
 .chip-new { width: 44px; padding: 0; font-size: 22px; font-weight: 400; line-height: 1; }
 
-.variant-bar { display: flex; align-items: center; }
+.variant-bar { display: flex; align-items: center; margin: -6px 0; }
 
 .chip-row {
   --fade-start: var(--gutter);
@@ -272,7 +272,21 @@ li:first-child > .option-new { border-top: none; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip-row .chip { flex: none; }
 
-.variant-chips { --fade-end: 24px; flex: 1; min-width: 0; margin-left: calc(-1 * var(--gutter)); }
+.variant-chips { --fade-end: 24px; flex: 1; min-width: 0; margin-left: calc(-1 * var(--gutter)); gap: 6px; }
+.variant-chips .chip { position: relative; padding: 0 14px; border-color: transparent; background: none; font-size: 15px; }
+.variant-chips .chip::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  z-index: -1;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.variant-chips .chip[aria-pressed="true"]::before { border-color: var(--muted); background: var(--fill); }
+.variant-chips .chip-new { margin: 0 -6px; font-size: 20px; }
+.variant-chips .chip-new::before { inset: 6px; }
+.variant-chips .chip.is-changed { animation: none; }
+.variant-chips .chip.is-changed::before { animation: fill-flash 1.6s ease-out; }
 
 .chips-edit { flex: none; margin-right: -12px; }
 
@@ -319,7 +333,7 @@ li:first-child > .option-new { border-top: none; }
 .stopwatch-option { display: flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; color: var(--muted); }
 
 .log-planned { margin: -12px 0; padding: 12px 0; border: none; background: none; font-size: 15px; line-height: 20px; text-align: left; }
-.log-planned-lines { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.log-planned-lines { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .log-planned .label { margin-right: 4px; }
 
 .check {
@@ -594,7 +608,7 @@ li:first-child > .option-new { border-top: none; }
 @keyframes press-still { from { background: var(--divider); color: var(--text); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-new, .is-new::before, .is-leaving, .is-changed { animation: none; }
+  .is-new, .is-new::before, .is-leaving, .is-changed, .is-changed::before { animation: none; }
   .step-btn:active:not(:disabled) { transform: none; }
   .stopwatch-button.is-pressed { animation-name: press-still; }
 }
