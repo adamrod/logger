@@ -93,8 +93,9 @@ export function renderLog() {
   const exercise = currentExercise();
   renderExercisePicker(exercise);
   renderExerciseNote(exercise);
-  renderVariantPicker(exercise, isEditing() ? editedVariant : currentVariant());
-  renderLogPlan();
+  const variant = isEditing() ? editedVariant : currentVariant();
+  renderVariantPicker(exercise, variant);
+  renderLogPlan(exercise, variant);
   editor.render();
   updateSaveButtons();
   const exerciseSets = sets.getEntries().filter((entry) => entry.exercise === exercise);

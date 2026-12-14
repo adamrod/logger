@@ -1,10 +1,13 @@
 import { onAction } from './events.js';
 import { formatLongDay } from './format.js';
+import { plannedFor } from './plan.js';
 import { loggedTodayIn } from './plan-links.js';
 import { syncPlan, todayPlan } from './plan-screen.js';
 import { dayHtml } from './plan-view.js';
 
 const planButton = document.getElementById('log-plan');
+const plannedEl = document.getElementById('log-planned');
+const plannedText = document.getElementById('log-planned-text');
 const sheetEl = document.getElementById('plan-sheet');
 const sheetTitle = document.getElementById('plan-sheet-title');
 const sheetSessions = document.getElementById('plan-sheet-sessions');
@@ -21,9 +24,11 @@ export function initLogPlan(onLogPlanned) {
   });
 }
 
-export function renderLogPlan() {
+export function renderLogPlan(exercise, variant) {
   const sessions = todayPlan();
   planButton.hidden = !sessions.length;
+  plannedText.textContent = plannedFor(sessions, exercise, variant);
+  plannedEl.hidden = !plannedText.textContent;
   if (sheetEl.open) renderSheet(sessions);
 }
 

@@ -318,6 +318,9 @@ li:first-child > .option-new { border-top: none; }
 
 .stopwatch-option { display: flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; color: var(--muted); }
 
+.log-planned { display: -webkit-box; overflow: hidden; margin: 0; font-size: 15px; line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.log-planned .label { margin-right: 4px; }
+
 .check {
   display: grid;
   place-items: center;

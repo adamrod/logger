@@ -1,4 +1,4 @@
-import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedSet, weekDays, weekStart } from '../js/plan.js';
+import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedFor, plannedSet, weekDays, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
 
 const DAY = `# Climb, Murall, 2 h
@@ -101,4 +101,24 @@ test('the planned reps and weight are read from the dose', () => {
 test('a planned hold is read in seconds, with its weight when it has one', () => {
   assertEqual(JSON.stringify(plannedSet('5 sets of 10 s @7, full bodyweight, rest 2 min')), JSON.stringify({ seconds: 10 }));
   assertEqual(JSON.stringify(plannedSet('3 sets of 7 s × 12.5 kg')), JSON.stringify({ seconds: 7, weight: 12.5 }));
+});
+
+test('the plan for an exercise is its line as written, with the line above a variant sub-step', () => {
+  const day = linked('# Gym\n- Pull ups, Rings: 4 sets of 2 × 45 kg @8, rest 3 min\n- Edge lifting 25 mm: half crimp, rest 3 min\n  - Left: 3 sets of 3 × 47.5 kg @8\n  - Right\n- Wrist curls: 3 sets of 12 each arm, with straps');
+  assertEqual(plannedFor(day, 'Pull ups', 'Rings'), '4 sets of 2 × 45 kg @8, rest 3 min');
+  assertEqual(plannedFor(day, 'Edge lifting 25 mm', 'Left'), '3 sets of 3 × 47.5 kg @8 · half crimp, rest 3 min');
+  assertEqual(plannedFor(day, 'Edge lifting 25 mm', 'Right'), 'half crimp, rest 3 min');
+  assertEqual(plannedFor(day, 'Wrist curls', 'Barbell sitting'), '3 sets of 12 each arm, with straps');
+});
+
+test('a planned exercise in another variant names that variant, and an unplanned one has no plan', () => {
+  const day = linked('# Gym\n- Pull ups, Rings: 4 sets of 2 × 45 kg @8\n- Edge lifting 25 mm');
+  assertEqual(plannedFor(day, 'Pull ups', 'Bar'), 'Rings: 4 sets of 2 × 45 kg @8');
+  assertEqual(plannedFor(day, 'Edge lifting 25 mm', ''), '');
+  assertEqual(plannedFor(day, 'Wrist curls', ''), '');
+});
+
+test('a sub-step with no line above it is planned on its own', () => {
+  const day = linked('# Rehab\n  - Wrist curls, Barbell sitting: 3 sets of 6 × 56 kg');
+  assertEqual(plannedFor(day, 'Wrist curls', 'Barbell sitting'), '3 sets of 6 × 56 kg');
 });
