@@ -272,7 +272,7 @@ li:first-child > .option-new { border-top: none; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip-row .chip { flex: none; }
 
-.variant-chips { --fade-end: 24px; flex: 1; min-width: 0; margin-left: calc(-1 * var(--gutter)); gap: 6px; }
+.variant-chips { --fade-end: 24px; flex: 1; min-width: 0; margin-left: calc(-1 * var(--gutter)); gap: 6px; isolation: isolate; }
 .variant-chips .chip { position: relative; padding: 0 14px; border-color: transparent; background: none; font-size: 15px; }
 .variant-chips .chip::before {
   content: '';
@@ -283,6 +283,8 @@ li:first-child > .option-new { border-top: none; }
   border-radius: 16px;
 }
 .variant-chips .chip[aria-pressed="true"]::before { border-color: var(--muted); background: var(--fill); }
+.variant-chips .chip:focus-visible { outline: none; }
+.variant-chips .chip:focus-visible::before { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .variant-chips .chip-new { margin: 0 -6px; font-size: 20px; }
 .variant-chips .chip-new::before { inset: 6px; }
 .variant-chips .chip.is-changed { animation: none; }
@@ -332,7 +334,7 @@ li:first-child > .option-new { border-top: none; }
 
 .stopwatch-option { display: flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; color: var(--muted); }
 
-.log-planned { margin: -12px 0; padding: 12px 0; border: none; background: none; font-size: 15px; line-height: 20px; text-align: left; }
+.log-planned { margin: -12px 0; padding: 12px 0; border: none; background: none; font-size: 15px; line-height: 20px; text-align: left; overflow-wrap: anywhere; }
 .log-planned .label { margin-right: 4px; }
 
 .check {
@@ -607,7 +609,7 @@ li:first-child > .option-new { border-top: none; }
 @keyframes press-still { from { background: var(--divider); color: var(--text); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-new, .is-new::before, .is-leaving, .is-changed, .is-changed::before { animation: none; }
+  .is-new, .is-new::before, .is-leaving, .is-changed, .variant-chips .chip.is-changed::before { animation: none; }
   .step-btn:active:not(:disabled) { transform: none; }
   .stopwatch-button.is-pressed { animation-name: press-still; }
 }
@@ -952,6 +954,7 @@ li:first-child > .option-new { border-top: none; }
 .attempt-time { font-size: 16px; }
 
 .competition-history { flex: none; }
+.log-history { min-height: 220px; }
 .competition-history .history-list { overflow: visible; }
 .competition-history .set-row { min-height: 36px; }
 .try { display: flex; align-items: center; gap: 8px; font-weight: 400; }
