@@ -14,6 +14,7 @@ const sheetSessions = document.getElementById('plan-sheet-sessions');
 
 export function initLogPlan(onLogPlanned) {
   planButton.addEventListener('click', openSheet);
+  plannedEl.addEventListener('click', openSheet);
   document.getElementById('plan-sheet-close').addEventListener('click', () => sheetEl.close());
   sheetEl.addEventListener('click', (event) => event.target === sheetEl && sheetEl.close());
   onAction([sheetSessions], {
