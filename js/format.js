@@ -1,3 +1,5 @@
+import { isTimed } from './set-count.js';
+
 const LOCALE = 'en-GB';
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const DAY_MS = 86400000;
@@ -21,7 +23,9 @@ export const roundValue = (value) => Math.round(value * 100) / 100;
 
 export const roundToTenth = (value) => Math.round(value * 10) / 10;
 
-const formatWork = ({ reps, weight }) => `${reps} × ${roundValue(weight)}`;
+const formatCount = (set) => (isTimed(set) ? `${set.seconds} s` : String(set.reps));
+
+const formatWork = (set) => `${formatCount(set)} × ${roundValue(set.weight)}`;
 
 export const formatSet = (set) => (set.rpe ? `${formatWork(set)} @${set.rpe}` : formatWork(set));
 

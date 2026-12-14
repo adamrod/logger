@@ -61,6 +61,11 @@ test('a set without weight shows only its reps', () => {
   assertEqual(setChipText({ reps: 5, weight: 77.504 }), '5<span class="set-times">×</span>77.5');
 });
 
+test('a timed set shows its seconds', () => {
+  assertEqual(setChipText({ reps: '', seconds: 10, weight: 0 }), '10<span class="set-unit">s</span>');
+  assertEqual(setChipText({ seconds: 7, weight: 5 }), '7<span class="set-unit">s</span><span class="set-times">×</span>5');
+});
+
 test('a personal record shows PR inside its own chip and says so in its label', () => {
   const sets = [set(at(29, 18), '', 5), set(at(30, 18), '', 6), set(at(30, 19), '', 4)];
   const chips = historyOf(sets, '').split('<li>').slice(1);

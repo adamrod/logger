@@ -352,6 +352,8 @@ li:first-child > .option-new { border-top: none; }
 .toggles { display: flex; margin-right: -10px; margin-left: auto; }
 .toggle { padding: 0 10px; color: var(--muted); }
 .toggle[aria-pressed="true"] { font-weight: 700; color: var(--text); }
+.count-units { margin-right: 0; margin-left: -10px; }
+.count-units .toggle { font-size: 13px; }
 
 .range-custom { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .date-input { flex: 1; height: 44px; padding: 0 12px; font-size: 15px; -webkit-appearance: none; appearance: none; text-align: center; }
@@ -558,6 +560,7 @@ li:first-child > .option-new { border-top: none; }
 }
 .set-chip[aria-current="true"] { background: var(--fill); }
 .set-times { margin: 0 1px; font-weight: 400; color: var(--muted); }
+.set-unit { margin-left: 1px; font-weight: 400; color: var(--muted); }
 .set-rpe { margin-left: 4px; font-size: 13px; color: var(--muted); }
 .set-record { margin-left: 1px; font-size: 10px; font-weight: 600; vertical-align: 6px; color: var(--muted); }
 .set-chip .set-unsynced { position: absolute; top: 4px; right: 0; }

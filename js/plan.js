@@ -3,7 +3,8 @@ import { formatIsoDate, formatShortDay } from './format.js';
 const SESSION = /^#\s+(.*)$/;
 const PHASE = /^##\s+(.*)$/;
 const ITEM = /^(\s*)[-*]\s+(.*)$/;
-const PLANNED_SET = /(\d+) × (\d+(?:\.\d+)?) kg/;
+const PLANNED_SET = /(\d+)( s)? × (\d+(?:\.\d+)?) kg/;
+const PLANNED_HOLD = /of (\d+) s\b/;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 
@@ -61,8 +62,10 @@ export function linkDay(sessions, exercises, variantsOf) {
 }
 
 export function plannedSet(dose) {
-  const match = dose.match(PLANNED_SET);
-  return match ? { reps: Number(match[1]), weight: Number(match[2]) } : null;
+  const set = dose.match(PLANNED_SET);
+  if (set) return { [set[2] ? 'seconds' : 'reps']: Number(set[1]), weight: Number(set[3]) };
+  const hold = dose.match(PLANNED_HOLD);
+  return hold ? { seconds: Number(hold[1]) } : null;
 }
 
 function linkLines(lines, exercises, variantsOf) {

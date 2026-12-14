@@ -93,12 +93,15 @@
           <div class="set-pair">
             <div class="field">
               <div class="label-row">
-                <label class="label" for="reps">Reps</label>
+                <div class="toggles count-units" role="group" aria-label="Count">
+                  <button type="button" class="btn-text toggle" id="unit-reps" data-action="unit" data-unit="reps">Reps</button>
+                  <button type="button" class="btn-text toggle" id="unit-seconds" data-action="unit" data-unit="seconds">Sec</button>
+                </div>
               </div>
               <div class="stepper">
-                <button type="button" class="step-btn" data-action="step" data-field="reps" data-steps="-1" aria-label="Decrease repetitions">−</button>
-                <input class="input step-value" id="reps" inputmode="numeric" enterkeyhint="done" autocomplete="off">
-                <button type="button" class="step-btn" data-action="step" data-field="reps" data-steps="1" aria-label="Increase repetitions">+</button>
+                <button type="button" class="step-btn" data-action="step" data-field="count" data-steps="-1" aria-label="Decrease count">−</button>
+                <input class="input step-value" id="count" inputmode="numeric" enterkeyhint="done" autocomplete="off">
+                <button type="button" class="step-btn" data-action="step" data-field="count" data-steps="1" aria-label="Increase count">+</button>
               </div>
             </div>
             <div class="field">
@@ -207,8 +210,8 @@
             <div class="toggles" id="daily-metrics" role="group" aria-label="Chart value">
               <button type="button" class="btn-text toggle" data-action="metric" data-metric="weight">Weight</button>
               <button type="button" class="btn-text toggle" id="relative-toggle" data-action="metric" data-metric="relative">%BW</button>
-              <button type="button" class="btn-text toggle" data-action="metric" data-metric="reps">Reps</button>
-              <button type="button" class="btn-text toggle" data-action="metric" data-metric="volume">Volume</button>
+              <button type="button" class="btn-text toggle" id="count-toggle" data-action="metric" data-metric="count">Reps</button>
+              <button type="button" class="btn-text toggle" id="volume-toggle" data-action="metric" data-metric="volume">Volume</button>
               <button type="button" class="btn-text toggle" id="estimated-toggle" data-action="metric" data-metric="estimated"
                 aria-label="Estimated one rep max">1RM</button>
             </div>

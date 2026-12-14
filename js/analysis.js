@@ -1,27 +1,28 @@
 import { entryDate } from './entry-log.js';
 import { dayKey, roundToTenth, roundValue } from './format.js';
+import { countOf, isTimed } from './set-count.js';
 
 const MAX_ESTIMATED_REPS = 10;
 const FAILURE_RPE = 10;
 
 const COMPARE = {
-  weight: (a, b) => a.weight - b.weight || a.reps - b.reps,
-  reps: (a, b) => a.reps - b.reps || a.weight - b.weight,
+  weight: (a, b) => a.weight - b.weight || countOf(a) - countOf(b),
+  count: (a, b) => countOf(a) - countOf(b) || a.weight - b.weight,
 };
 
 const byDay = (sets) => [...Map.groupBy(sets, (set) => dayKey(entryDate(set))).values()];
 
 const topSet = (day, metric) => day.reduce((top, set) => (COMPARE[metric](set, top) > 0 ? set : top));
 
-const volume = (day) => roundValue(day.reduce((sum, set) => sum + set.reps * set.weight, 0));
+const volume = (day) => roundValue(day.reduce((sum, set) => sum + countOf(set) * set.weight, 0));
 
 const isMostlyUnweighted = (sets) => sets.filter((set) => set.weight === 0).length > sets.length / 2;
 
-export const defaultMetric = (sets) => (isMostlyUnweighted(sets) ? 'reps' : 'weight');
+export const defaultMetric = (sets) => (isMostlyUnweighted(sets) ? 'count' : 'weight');
 
 const repsToFailure = ({ reps, rpe }) => (rpe ? reps + FAILURE_RPE - rpe : reps);
 
-export const isEstimable = (set) => set.weight > 0 && repsToFailure(set) <= MAX_ESTIMATED_REPS;
+export const isEstimable = (set) => !isTimed(set) && set.weight > 0 && repsToFailure(set) <= MAX_ESTIMATED_REPS;
 
 function estimatedMax(set) {
   const reps = repsToFailure(set);
@@ -35,7 +36,7 @@ export function dailySeries(sets, metric, weighIns = []) {
     if (metric === 'relative') return relativePoint(topSet(day, 'weight'), weighIns);
     if (metric === 'estimated') return estimatedPoint(day);
     const set = topSet(day, metric);
-    return { set, date: entryDate(set), value: set[metric] };
+    return { set, date: entryDate(set), value: metric === 'count' ? countOf(set) : set.weight };
   });
 }
 
@@ -67,13 +68,13 @@ export function bodyWeightAt(weighIns, date) {
   return before.weight + share * (after.weight - before.weight);
 }
 
-export function repRecords(sets) {
+export function bestByWeight(sets) {
   return [...Map.groupBy(sets, (set) => roundValue(set.weight)).values()]
-    .map((sameWeight) => sameWeight.reduce((best, set) => (set.reps > best.reps ? set : best)))
+    .map((sameWeight) => sameWeight.reduce((best, set) => (countOf(set) > countOf(best) ? set : best)))
     .sort((a, b) => b.weight - a.weight);
 }
 
-const covers = (a, b) => a.weight >= b.weight && a.reps >= b.reps;
+const covers = (a, b) => isTimed(a) === isTimed(b) && a.weight >= b.weight && countOf(a) >= countOf(b);
 
 const outdoes = (a, b) => covers(a, b) && !covers(b, a);
 

@@ -2,6 +2,7 @@ import { personalRecords } from './analysis.js';
 import { entryDate } from './entry-log.js';
 import { dayKey, daysBetween, describeSet, escapeHtml, formatDay, formatIsoDate, roundValue } from './format.js';
 import { currentDateAttribute, editAttributes, gapHtml, sinceLastHtml, unsyncedHtml } from './history.js';
+import { isTimed } from './set-count.js';
 
 export const variantOf = (entry) => entry?.variant ?? '';
 
@@ -18,9 +19,11 @@ export function historyDays(entries) {
 
 export const daysSinceLast = (days, today) => Math.max(0, daysBetween(days[0].date, today));
 
-export function setChipText({ reps, weight }) {
-  const rounded = roundValue(weight);
-  return rounded === 0 ? String(reps) : `${reps}<span class="set-times">×</span>${rounded}`;
+const chipCountHtml = (set) => (isTimed(set) ? `${set.seconds}<span class="set-unit">s</span>` : String(set.reps));
+
+export function setChipText(set) {
+  const rounded = roundValue(set.weight);
+  return rounded === 0 ? chipCountHtml(set) : `${chipCountHtml(set)}<span class="set-times">×</span>${rounded}`;
 }
 
 export function setHistoryHtml(entries, view) {

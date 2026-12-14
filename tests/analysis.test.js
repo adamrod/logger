@@ -1,4 +1,4 @@
-import { bestDayIndex, bodyWeightAt, dailySeries, personalRecords } from '../js/analysis.js';
+import { bestByWeight, bestDayIndex, bodyWeightAt, dailySeries, personalRecords } from '../js/analysis.js';
 import { assertEqual, test } from './harness.js';
 
 const weighIns = [
@@ -43,7 +43,7 @@ test('the best day is the heaviest set, more reps breaking a tie, or the first o
     { timestamp: '2026-01-05T17:00:00.000Z', reps: 8, weight: 40 },
   ];
   const best = (metric) => bestDayIndex(dailySeries(sets, metric, weighIns), metric);
-  assertEqual([best('weight'), best('reps'), best('relative'), best('volume')], [1, 3, 0, 3]);
+  assertEqual([best('weight'), best('count'), best('relative'), best('volume')], [1, 3, 0, 3]);
 });
 
 const lifts = (...rows) => rows.map(([day, reps, weight, variant = ''], index) => ({
@@ -71,6 +71,22 @@ test('sets without weight are personal records by reps alone', () => {
 test('of a day\'s sets only the best are personal records, the first of equal ones', () => {
   const sets = lifts([1, 5, 120], [2, 5, 125], [2, 6, 125], [2, 3, 130], [2, 6, 125]);
   assertEqual(recordIndexes(sets), [2, 3]);
+});
+
+const holds = (...rows) => rows.map(([day, seconds, weight]) => ({
+  timestamp: new Date(2026, 9, day, 18).toISOString(), reps: '', seconds, weight,
+}));
+
+test('timed sets are personal records by seconds, and never beaten by sets of reps', () => {
+  const sets = [...holds([1, 10, 0]), ...lifts([2, 12, 0]), ...holds([3, 9, 0], [4, 11, 0])];
+  assertEqual(recordIndexes(sets), [1, 3]);
+});
+
+test('timed sets count their seconds by day and by weight, and have no estimated 1RM', () => {
+  const sets = holds([1, 10, 0], [1, 12, 0], [2, 8, 5]);
+  assertEqual(dailySeries(sets, 'count').map(({ value }) => value), [12, 8]);
+  assertEqual(bestByWeight(sets).map(({ seconds, weight }) => [seconds, weight]), [[8, 5], [12, 0]]);
+  assertEqual(dailySeries(sets, 'estimated'), []);
 });
 
 test('each variant is compared only with its own sets', () => {

@@ -36,7 +36,9 @@ function submitSearch(query) {
   element('exercise-search').dispatch('submit', { preventDefault: () => {} });
 }
 
-const shownSet = () => [element('reps').value, element('weight').value];
+const shownSet = () => [element('count').value, element('weight').value];
+
+const shownUnit = () => ['reps', 'seconds'].filter((unit) => element(`unit-${unit}`).getAttribute('aria-pressed') === 'true').join();
 
 const lastSetOf = (exercise) => sets.getEntries().findLast((entry) => entry.exercise === exercise);
 
@@ -142,11 +144,11 @@ test('a planned exercise is done once logged today, and one split into variants 
 
 test('step buttons move reps and weight by one without going below zero', () => {
   openScreens();
-  element('reps').value = '1';
+  element('count').value = '1';
   element('weight').value = '42.5';
   click('log-controls', { action: 'step', field: 'weight', steps: '1' });
-  click('log-controls', { action: 'step', field: 'reps', steps: '-1' });
-  click('log-controls', { action: 'step', field: 'reps', steps: '-1' });
+  click('log-controls', { action: 'step', field: 'count', steps: '-1' });
+  click('log-controls', { action: 'step', field: 'count', steps: '-1' });
   assertEqual(shownSet(), ['0', '43.5']);
 });
 
@@ -195,7 +197,7 @@ test('holding a step button repeats faster, then in fives, and letting go adds n
 
 test('a second press during a hold leaves one repeat, and lifting the finger anywhere stops it', () => withFakeTimers((timers) => {
   openScreens();
-  const reps = stepButtonEvent('reps', '1');
+  const reps = stepButtonEvent('count', '1');
   element('log-controls').dispatch('pointerdown', reps);
   timers.shift().callback();
   element('log-controls').dispatch('pointerdown', stepButtonEvent('rpe', '1'));
@@ -206,8 +208,8 @@ test('a second press during a hold leaves one repeat, and lifting the finger any
 
 test('a tap after a hold steps once and does not start repeating', () => withFakeTimers((timers) => {
   openScreens();
-  const tap = stepButtonEvent('reps', '1');
-  element('reps').value = '5';
+  const tap = stepButtonEvent('count', '1');
+  element('count').value = '5';
   element('log-controls').dispatch('pointerdown', tap);
   timers.shift().callback();
   timers.shift().callback();
@@ -216,7 +218,7 @@ test('a tap after a hold steps once and does not start repeating', () => withFak
   element('log-controls').dispatch('pointerdown', tap);
   document.dispatch('pointerup', tap);
   element('log-controls').dispatch('click', tap);
-  assertEqual([element('reps').value, timers.length], ['8', 0]);
+  assertEqual([element('count').value, timers.length], ['8', 0]);
 }));
 
 test('saving an edited set updates it and leaves edit mode', () => {
@@ -225,10 +227,43 @@ test('saving an edited set updates it and leaves edit mode', () => {
   const { timestamp } = sets.getEntries().at(-1);
   click('history-list', { action: 'edit', id: timestamp });
   assertEqual(element('log-button').hidden, true, 'log button while editing');
-  element('reps').value = '15';
+  element('count').value = '15';
   click('log-controls', { action: 'save' });
   assertEqual(sets.getEntries().at(-1).reps, 15);
   assertEqual(element('log-button').hidden, false, 'log button after saving');
+});
+
+test('an exercise last logged in seconds is offered in seconds, and Sec logs the count as seconds', () => {
+  openScreens();
+  sets.add({ exercise: 'Plank', reps: 3, weight: 0 });
+  sets.add({ exercise: 'Dead hang', reps: '', seconds: 30, weight: 0 });
+  click('exercise-picker', { action: 'pick', name: 'Plank' });
+  assertEqual(shownUnit(), 'reps', 'reps exercise');
+  click('log-controls', { action: 'unit', unit: 'seconds' });
+  element('count').value = '45';
+  click('log-controls', { action: 'log' });
+  const logged = sets.getEntries().at(-1);
+  assertEqual([logged.reps, logged.seconds], ['', 45], 'logged in seconds');
+  click('exercise-picker', { action: 'pick', name: 'Dead hang' });
+  assertEqual([shownUnit(), element('count').getAttribute('aria-label'), shownSet().join()], ['seconds', 'Seconds', '30,0'], 'timed exercise');
+});
+
+test('editing a set from reps to seconds clears its reps', () => {
+  openScreens();
+  sets.add({ exercise: 'L-sit', reps: 20, weight: 0 });
+  const { timestamp } = sets.getEntries().at(-1);
+  click('history-list', { action: 'edit', id: timestamp });
+  click('log-controls', { action: 'unit', unit: 'seconds' });
+  click('log-controls', { action: 'save' });
+  const edited = sets.getEntries().find((entry) => entry.timestamp === timestamp);
+  assertEqual([edited.reps, edited.seconds], ['', 20]);
+});
+
+test('a planned hold fills in its seconds and keeps the last weight', () => {
+  openScreens();
+  sets.add({ exercise: 'Max hang', reps: 5, weight: 10 });
+  logPlanned({ exercise: 'Max hang', variant: '', dose: '5 sets of 10 s @7' });
+  assertEqual([shownUnit(), shownSet().join()], ['seconds', '10,10']);
 });
 
 test('RPE starts empty, steps through whole numbers, and steps back down to empty', () => {
@@ -379,7 +414,7 @@ test('one button starts and stops the stopwatch, and logging restarts it while r
   click('log-controls', { action: 'stopwatch-toggle' });
   assertEqual([isRunning(), element('stopwatch-icon').getAttribute('d')], [true, 'M9 6v12M15 6v12'], 'started');
   click('log-controls', { action: 'stopwatch-toggle' });
-  element('reps').value = '5';
+  element('count').value = '5';
   element('weight').value = '50';
   click('log-controls', { action: 'log' });
   assertEqual([isRunning(), element('stopwatch-time').textContent], [true, '0:00'], 'after logging');
@@ -401,6 +436,17 @@ test('the %BW chart shows the top set as a percent of body weight, beside the se
   click('daily-metrics', { action: 'metric', metric: 'relative' });
   const readout = ['daily-value', 'daily-detail'].map((id) => element(id).textContent);
   assertEqual(readout, ['50%', '3 × 40 · BW 80']);
+});
+
+test('the analysis of a timed exercise counts time and leaves out volume', () => {
+  openScreens();
+  sets.add({ exercise: 'Repeaters', reps: '', seconds: 7, weight: 5 });
+  click('exercise-picker', { action: 'pick', name: 'Repeaters' });
+  element('daily-plot').clientWidth = 350;
+  enterAnalysis();
+  renderAnalysis();
+  const shown = ['count-toggle', 'rep-max-heading', 'rep-max-value'].map((id) => element(id).textContent);
+  assertEqual([...shown, element('volume-toggle').hidden], ['Time', 'Max time by weight', '7 s × 5', true]);
 });
 
 test('tapping Max moves the readout from the latest day to the best day in the range', () => {

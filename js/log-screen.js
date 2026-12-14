@@ -11,21 +11,24 @@ import { initLogPlan, renderLogPlan } from './log-plan.js';
 import { DECIMAL, INTEGER, bindNumberInput, stepInput } from './number-field.js';
 import { plannedSet } from './plan.js';
 import { NO_RPE, formatRpe, stepRpe } from './rpe.js';
+import { countFields, countOf, unitOf } from './set-count.js';
 import { setHistoryHtml, variantOf } from './set-history.js';
 import { getSettings, updateSettings } from './settings.js';
 import { getChosenVariant, notes, saveChosenVariant, sets } from './store.js';
 import { createStopwatch, restartAfterLog } from './stopwatch.js';
 
 const FIELDS = {
-  reps: { ...INTEGER, step: 1, min: 0 },
+  count: { ...INTEGER, step: 1, min: 0 },
   weight: { ...DECIMAL, step: 1, min: 0 },
 };
 const EMPTY_SET = { reps: 0, weight: 0 };
+const UNIT_NAMES = { reps: 'Reps', seconds: 'Seconds' };
 
 const stopwatch = createStopwatch({ id: 'stopwatch', name: 'stopwatch', storageKey: 'logger.v2.stopwatch' });
 
 const controls = document.getElementById('log-controls');
-const inputs = { reps: document.getElementById('reps'), weight: document.getElementById('weight') };
+const inputs = { count: document.getElementById('count'), weight: document.getElementById('weight') };
+const unitButtons = { reps: document.getElementById('unit-reps'), seconds: document.getElementById('unit-seconds') };
 const rpeOutput = document.getElementById('rpe');
 const logButton = document.getElementById('log-button');
 const saveButton = document.getElementById('save-button');
@@ -36,12 +39,13 @@ const analysisLink = document.getElementById('analysis-link');
 let selected = sets.getEntries().at(-1)?.exercise;
 let selectedVariant = variantFor(selected);
 let editedVariant = '';
+let unit = 'reps';
 let rpe = NO_RPE;
 
 const isEditing = () => editor.editingId() !== null;
 
 const steppers = {
-  reps: (steps) => stepInput(inputs.reps, FIELDS.reps, steps),
+  count: (steps) => stepInput(inputs.count, FIELDS.count, steps),
   weight: (steps) => stepInput(inputs.weight, FIELDS.weight, steps),
   rpe: (steps) => showRpe(stepRpe(rpe, steps)),
 };
@@ -61,6 +65,7 @@ const actions = {
     steppers[field](Number(steps) * size);
     updateSaveButtons();
   },
+  unit: ({ unit: chosen }) => showUnit(chosen),
   log: () => {
     const set = readSet();
     if (!set) return;
@@ -145,15 +150,18 @@ export function logPlanned({ exercise, variant, dose }) {
   chooseExercise(exercise, variant || variantFor(exercise), plannedSet(dose));
 }
 
+const withPlanned = (last, planned) => ({ weight: last.weight, rpe: last.rpe, ...planned });
+
 function selectExercise(exercise) {
   chooseExercise(exercise, variantFor(exercise));
 }
 
-function chooseExercise(exercise, variant, plannedWork = null) {
+function chooseExercise(exercise, variant, planned = null) {
   selected = exercise;
   selectedVariant = variant;
   editor.stopEditing();
-  fillForm({ ...(lastSetOfVariant(exercise, variant) ?? lastSetOf(exercise) ?? EMPTY_SET), ...plannedWork });
+  const last = lastSetOfVariant(exercise, variant) ?? lastSetOf(exercise) ?? EMPTY_SET;
+  fillForm(planned ? withPlanned(last, planned) : last);
   renderLog();
 }
 
@@ -181,10 +189,17 @@ function lastSetOfVariant(exercise, variant) {
   return sets.getEntries().findLast((entry) => entry.exercise === exercise && variantOf(entry) === variant);
 }
 
-function fillForm({ reps, weight, rpe: setRpe = NO_RPE }) {
-  inputs.reps.value = reps;
-  inputs.weight.value = roundValue(weight);
-  showRpe(setRpe);
+function fillForm(set) {
+  inputs.count.value = countOf(set);
+  inputs.weight.value = roundValue(set.weight);
+  showUnit(unitOf(set));
+  showRpe(set.rpe ?? NO_RPE);
+}
+
+function showUnit(chosen) {
+  unit = chosen;
+  Object.entries(unitButtons).forEach(([name, button]) => button.setAttribute('aria-pressed', name === unit));
+  inputs.count.setAttribute('aria-label', UNIT_NAMES[unit]);
 }
 
 function showRpe(value) {
@@ -199,9 +214,9 @@ function fillEditedSet(entry) {
 }
 
 function readSet() {
-  const reps = FIELDS.reps.parse(inputs.reps.value);
+  const count = FIELDS.count.parse(inputs.count.value);
   const weight = FIELDS.weight.parse(inputs.weight.value);
-  return reps > 0 && weight >= 0 ? { reps, weight, rpe } : null;
+  return count > 0 && weight >= 0 ? { ...countFields(unit, count), weight, rpe } : null;
 }
 
 function readEditedSet() {

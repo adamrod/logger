@@ -54,3 +54,8 @@ test('a set reads with its RPE after it, and its spoken label names the RPE', ()
   assertEqual([formatSet({ reps: 5, weight: 100, rpe: 8 }), formatSet({ reps: 5, weight: 100 })], ['5 × 100 @8', '5 × 100']);
   assertEqual(describeSet({ variant: 'Paused', reps: 5, weight: 100, rpe: 8 }), 'Paused · 5 × 100 · RPE 8');
 });
+
+test('a timed set reads in seconds', () => {
+  assertEqual(formatSet({ reps: '', seconds: 10, weight: 5, rpe: 7 }), '10 s × 5 @7');
+  assertEqual(describeSet({ variant: 'Half crimp', seconds: 10, weight: 0 }), 'Half crimp · 10 s × 0');
+});
