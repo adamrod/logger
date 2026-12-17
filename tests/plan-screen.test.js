@@ -7,7 +7,7 @@ import { element, handleFetch } from './setup.js';
 
 const today = new Date();
 const monday = weekStart(today);
-const otherDay = addDays(monday, today.getDay() === 3 ? 4 : 3);
+const otherDay = addDays(monday, today.getDay() === 4 ? 2 : 3);
 const files = {};
 const requests = [];
 let rejectWrites = false;

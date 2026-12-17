@@ -3,6 +3,8 @@ export function toCsv(rows, columns) {
   return [line(columns), ...rows.map((row) => line(columns.map((column) => row[column] ?? '')))].join('\n') + '\n';
 }
 
+export const csvColumns = (text) => parseRows(text.split('\n', 1)[0])[0] ?? [];
+
 export function parseCsv(text, numberColumns = []) {
   const [header, ...rows] = parseRows(text);
   if (!header) return [];
