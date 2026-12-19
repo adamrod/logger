@@ -332,6 +332,7 @@ li:first-child > .option-new { border-top: none; }
 .stopwatch-button.is-pressed { animation: press 300ms ease-out; }
 .stopwatch-body > .stopwatch-button { margin-left: -12px; }
 .stopwatch-body > .stopwatch-toggle { justify-self: end; margin: 0 -12px 0 0; }
+.stopwatch-body > .stopwatch-time { font-size: 52px; line-height: 44px; }
 
 .stopwatch-option { display: flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; color: var(--muted); }
 
@@ -826,10 +827,11 @@ li:first-child > .option-new { border-top: none; }
 
 .climb-timers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .climb-timer { display: flex; flex-direction: column; gap: 2px; }
-.climb-timer-body { display: flex; align-items: center; gap: 4px; height: 44px; }
+.climb-timer-body { display: flex; align-items: center; height: 44px; }
 .climb-timer-body > .stopwatch-button:first-child { margin-left: -12px; }
+.climb-timer-body > .stopwatch-button:last-child { margin-right: -12px; }
 .climb-rest { align-items: flex-end; }
-.climb-rest .stopwatch-time { line-height: 44px; }
+.climb-timer .stopwatch-time { font-size: 44px; line-height: 44px; }
 .stopwatch-time.is-idle { color: var(--border); }
 
 .log-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
