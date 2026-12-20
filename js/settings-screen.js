@@ -20,6 +20,7 @@ export function initSettings() {
     keepAwake();
   });
   syncButton.addEventListener('click', sync);
+  statusEl.addEventListener('click', sync);
   exportSetsButton.addEventListener('click', () => exportCsv(sets));
   exportBodyWeightButton.addEventListener('click', () => exportCsv(bodyWeights));
 }
