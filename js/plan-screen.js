@@ -1,6 +1,7 @@
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
+import { highlight } from './highlight.js';
 import { addDays, addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
 import { linkPlan, loggedTodayIn } from './plan-links.js';
 import { dayHtml } from './plan-view.js';
@@ -40,6 +41,7 @@ let syncing = false;
 let problem = null;
 let swipeTimer = null;
 let touchStart = null;
+let shownHtml = '';
 
 const planAt = (path) => ({ ...EMPTY_PLAN, ...plans[path] });
 const latestText = ({ text, draft }) => draft ?? text;
@@ -85,13 +87,19 @@ export function renderPlan() {
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
   const sessions = linkPlan(parseDay(selectedText()));
-  sessionsEl.innerHTML = dayHtml(sessions, { open: openIndex(sessions), isDone: isToday(selected) ? loggedTodayIn(sessions) : () => false });
+  showSessions(dayHtml(sessions, { open: openIndex(sessions), isDone: isToday(selected) ? loggedTodayIn(sessions) : () => false }));
   editorEl.hidden = !isEditing;
   syncEl.hidden = !isSyncConfigured();
   syncEl.classList.toggle('is-synced', isSynced);
   syncEl.classList.toggle('is-failed', Boolean(problem));
   syncText.textContent = text;
   syncButton.hidden = !canSync;
+}
+
+function showSessions(html) {
+  if (html === shownHtml) return;
+  shownHtml = html;
+  sessionsEl.innerHTML = html;
 }
 
 function showDay(date, { isEntering = false, session = dayPath(date) === dayPath(selected) ? openSession : null } = {}) {
@@ -109,7 +117,9 @@ function showDay(date, { isEntering = false, session = dayPath(date) === dayPath
 function showTodaysExercise(name) {
   const session = todayPlan().findIndex(({ lines }) => lines.some((line) => line.exercise === name));
   const synced = showDay(new Date(), { isEntering: true, session: session < 0 ? null : session });
-  [...sessionsEl.querySelectorAll('[data-exercise]')].find(({ dataset }) => dataset.exercise === name)?.scrollIntoView({ block: 'center' });
+  const line = [...sessionsEl.querySelectorAll('[data-exercise]')].find(({ dataset }) => dataset.exercise === name);
+  line?.scrollIntoView({ block: 'center' });
+  if (line) highlight(line);
   return synced;
 }
 
