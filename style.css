@@ -512,7 +512,7 @@ li:first-child > .option-new { border-top: none; }
   transform: rotate(45deg);
 }
 
-.sync-state { display: flex; align-items: center; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sync-state { display: flex; align-items: center; font-size: 13px; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .sync-state.is-failed .sync-text { color: var(--text); }
 .sync-state.is-synced .sync-text::before {
   content: '';
@@ -789,7 +789,7 @@ li:first-child > .option-new { border-top: none; }
 
 .sync-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .sync-row .btn { flex: none; height: 48px; font-size: 16px; }
-.sync-status { font-size: 14px; color: var(--muted); }
+.sync-status { font-size: 14px; color: var(--muted); cursor: pointer; }
 
 .version { margin-top: auto; padding-top: 24px; text-align: center; font-size: 13px; color: var(--muted); }
 

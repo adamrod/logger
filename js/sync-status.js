@@ -5,7 +5,7 @@ import { hasUnsyncedChanges, lastSyncAt, sync, syncState } from './sync.js';
 const statuses = document.querySelectorAll('.history-sync');
 
 export function initSyncStatus() {
-  statuses.forEach((status) => status.querySelector('.sync-button').addEventListener('click', sync));
+  statuses.forEach((status) => status.addEventListener('click', sync));
 }
 
 export function renderSyncStatus() {

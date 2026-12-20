@@ -327,3 +327,15 @@ test('today is one tap away from any other day', async () => {
   assertEqual(element('plan-date').value, formatIsoDate(today), 'back on today');
   assertEqual(element('plan-today').hidden, true, 'not needed on today');
 });
+
+test('tapping the sync status reloads the plan from GitHub, also when synced', async () => {
+  openPlan();
+  await enterPlan();
+  files[dayPath(today)] = '# Changed elsewhere';
+  requests.length = 0;
+  element('plan-sync').dispatch('click', {});
+  await settle();
+  assertEqual(requests.length, 7, 'whole week fetched');
+  assertEqual(shown().includes('Changed elsewhere'), true, 'new text shown');
+  assertEqual(syncText(), 'Synced');
+});

@@ -54,7 +54,7 @@ const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
 export function initPlan(onLogPlanned) {
   textInput.addEventListener('input', () => setDraft(textInput.value));
   textInput.addEventListener('change', syncPlan);
-  syncButton.addEventListener('click', syncPlan);
+  syncEl.addEventListener('click', syncPlan);
   todayButton.addEventListener('click', () => showDay(new Date()));
   editButton.addEventListener('click', () => (isEditing ? showDay(selected) : startEditing()));
   cancelButton.addEventListener('click', cancelEditing);
