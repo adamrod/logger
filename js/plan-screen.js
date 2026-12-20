@@ -69,6 +69,7 @@ export function initPlan(onLogPlanned) {
 }
 
 export function enterPlan(exercise = '') {
+  sessionsEl.querySelectorAll('.is-changed').forEach(({ classList }) => classList.remove('is-changed'));
   if (exercise) return showTodaysExercise(decodeURIComponent(exercise));
   return showDay(isNewDay() ? new Date() : selected, { isEntering: true });
 }
