@@ -33,7 +33,7 @@ const readPlace = () => JSON.parse(localStorage.getItem(PLACE_KEY) ?? '{}');
 const place = readPlace();
 let selected = place.day ? parseDateValue(place.day) : new Date();
 let monday = weekStart(selected);
-let openSession = place.session ?? null;
+let openSessions = place.sessions ?? null;
 let isEditing = false;
 let textBeforeEditing = '';
 let wantsSync = false;
@@ -46,7 +46,7 @@ let shownHtml = '';
 const planAt = (path) => ({ ...EMPTY_PLAN, ...plans[path] });
 const latestText = ({ text, draft }) => draft ?? text;
 const selectedText = () => latestText(planAt(dayPath(selected)));
-const openIndex = (sessions) => openSession ?? sessions.findIndex(({ lines }) => lines.length);
+const openIndexes = (sessions) => openSessions ?? [sessions.findIndex(({ lines }) => lines.length)];
 const hasDrafts = () => Object.values(plans).some(({ draft }) => draft !== null);
 const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTime();
 const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
@@ -88,7 +88,7 @@ export function renderPlan() {
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
   const sessions = linkPlan(parseDay(selectedText()));
-  showSessions(dayHtml(sessions, { open: openIndex(sessions), isDone: isToday(selected) ? loggedTodayIn(sessions) : () => false }));
+  showSessions(dayHtml(sessions, { open: openIndexes(sessions), isDone: isToday(selected) ? loggedTodayIn(sessions) : () => false }));
   editorEl.hidden = !isEditing;
   syncEl.hidden = !isSyncConfigured();
   syncEl.classList.toggle('is-synced', isSynced);
@@ -103,10 +103,10 @@ function showSessions(html) {
   sessionsEl.innerHTML = html;
 }
 
-function showDay(date, { isEntering = false, session = dayPath(date) === dayPath(selected) ? openSession : null } = {}) {
+function showDay(date, { isEntering = false, sessions = dayPath(date) === dayPath(selected) ? openSessions : null } = {}) {
   const isOtherWeek = weekStart(date).getTime() !== monday.getTime();
   const wasEditing = isEditing;
-  openSession = session;
+  openSessions = sessions;
   selected = date;
   monday = weekStart(date);
   isEditing = false;
@@ -117,7 +117,7 @@ function showDay(date, { isEntering = false, session = dayPath(date) === dayPath
 
 function showTodaysExercise(name) {
   const session = todayPlan().findIndex(({ lines }) => lines.some((line) => line.exercise === name));
-  const synced = showDay(new Date(), { isEntering: true, session: session < 0 ? null : session });
+  const synced = showDay(new Date(), { isEntering: true, sessions: session < 0 ? null : [session] });
   const line = [...sessionsEl.querySelectorAll('[data-exercise]')].find(({ dataset }) => dataset.exercise === name);
   line?.scrollIntoView({ block: 'center' });
   if (line) highlight(line);
@@ -164,13 +164,14 @@ function stepDayOnSwipe({ changedTouches: [touch] }) {
 }
 
 function toggleSession(index) {
-  openSession = index === openIndex(parseDay(selectedText())) ? -1 : index;
+  const open = openIndexes(parseDay(selectedText()));
+  openSessions = open.includes(index) ? open.filter((openIndex) => openIndex !== index) : [...open, index];
   savePlace();
   notifyChange();
 }
 
 function savePlace() {
-  localStorage.setItem(PLACE_KEY, JSON.stringify({ day: formatIsoDate(selected), session: openSession, seenOn: formatIsoDate(new Date()) }));
+  localStorage.setItem(PLACE_KEY, JSON.stringify({ day: formatIsoDate(selected), sessions: openSessions, seenOn: formatIsoDate(new Date()) }));
 }
 
 function startEditing() {

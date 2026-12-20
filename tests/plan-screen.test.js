@@ -138,7 +138,7 @@ test('a day without a plan says so', async () => {
   assertEqual(shown(), '<p class="empty">Nothing planned</p>');
 });
 
-test('several trainings in a day fold, with the first one open', async () => {
+test('several trainings in a day fold, with the first one open, and each opens on its own', async () => {
   openPlan();
   files[dayPath(otherDay)] = '# Run\n\n# Gym, Zdrofit\n- Bench press: 3×5\n\n# Rehab\n- Wrist curls: 3×6';
   await enterPlan();
@@ -147,9 +147,11 @@ test('several trainings in a day fold, with the first one open', async () => {
   assertEqual(shown().includes('Wrist curls'), false, 'others folded');
   click('plan-sessions', { action: 'session', index: '2' });
   assertEqual(shown().includes('Wrist curls'), true, 'tapped one opens');
-  assertEqual(shown().includes('Bench press'), false, 'previous one folds');
+  assertEqual(shown().includes('Bench press'), true, 'previous one stays open');
   click('plan-sessions', { action: 'session', index: '2' });
   assertEqual(shown().includes('Wrist curls'), false, 'tapping again folds it');
+  click('plan-sessions', { action: 'session', index: '1' });
+  assertEqual(shown().includes('Bench press'), false, 'the first folds too');
   await pick(today);
   await pick(otherDay);
   assertEqual(shown().includes('Bench press'), true, 'another day starts fresh');
@@ -258,8 +260,9 @@ test('coming back to the plan shows the day and training left open', async () =>
   click('plan-sessions', { action: 'session', index: '1' });
   await enterPlan();
   assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'same day');
-  assertEqual(shown().includes('Wrist curls'), true, 'same training open');
-  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), session: 1, seenOn: formatIsoDate(today) }, 'kept for next launch');
+  assertEqual(shown().includes('Wrist curls'), true, 'same trainings open');
+  assertEqual(shown().includes('Easy'), true, 'both of them');
+  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), sessions: [0, 1], seenOn: formatIsoDate(today) }, 'kept for next launch');
 });
 
 test('coming from Sets with an exercise opens today on the training that has it', async () => {
@@ -278,11 +281,11 @@ test('the first visit on a new day opens today, also when coming back to the app
   openPlan();
   await pick(otherDay);
   const yesterday = formatIsoDate(addDays(today, -1));
-  localStorage.setItem('logger.plan-place', JSON.stringify({ day: formatIsoDate(otherDay), session: null, seenOn: yesterday }));
+  localStorage.setItem('logger.plan-place', JSON.stringify({ day: formatIsoDate(otherDay), sessions: null, seenOn: yesterday }));
   await enterPlan();
   assertEqual(element('plan-date').value, formatIsoDate(today), 'today on entering');
   await pick(otherDay);
-  localStorage.setItem('logger.plan-place', JSON.stringify({ day: formatIsoDate(otherDay), session: null, seenOn: yesterday }));
+  localStorage.setItem('logger.plan-place', JSON.stringify({ day: formatIsoDate(otherDay), sessions: null, seenOn: yesterday }));
   document.dispatch('visibilitychange', {});
   await settle();
   assertEqual(element('plan-date').value, formatIsoDate(today), 'today on coming back');

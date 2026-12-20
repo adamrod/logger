@@ -6,7 +6,7 @@ export function dayHtml(sessions, { open = null, isDone = () => false } = {}) {
   if (!sessions.length) return '<p class="empty">Nothing planned</p>';
   const canCollapse = sessions.length > 1 && open !== null;
   return sessions.map((session, index) => sessionHtml(session, index, {
-    isOpen: !canCollapse || index === open, canCollapse, isDone,
+    isOpen: !canCollapse || open.includes(index), canCollapse, isDone,
   })).join('');
 }
 
