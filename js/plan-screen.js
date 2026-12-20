@@ -46,7 +46,7 @@ let shownHtml = '';
 const planAt = (path) => ({ ...EMPTY_PLAN, ...plans[path] });
 const latestText = ({ text, draft }) => draft ?? text;
 const selectedText = () => latestText(planAt(dayPath(selected)));
-const openIndexes = (sessions) => openSessions ?? [sessions.findIndex(({ lines }) => lines.length)];
+const openIndexes = (sessions) => openSessions ?? sessions.map((_, index) => index);
 const hasDrafts = () => Object.values(plans).some(({ draft }) => draft !== null);
 const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTime();
 const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
@@ -116,8 +116,7 @@ function showDay(date, { isEntering = false, sessions = dayPath(date) === dayPat
 }
 
 function showTodaysExercise(name) {
-  const session = todayPlan().findIndex(({ lines }) => lines.some((line) => line.exercise === name));
-  const synced = showDay(new Date(), { isEntering: true, sessions: session < 0 ? null : [session] });
+  const synced = showDay(new Date(), { isEntering: true, sessions: null });
   const line = [...sessionsEl.querySelectorAll('[data-exercise]')].find(({ dataset }) => dataset.exercise === name);
   line?.scrollIntoView({ block: 'center' });
   if (line) highlight(line);

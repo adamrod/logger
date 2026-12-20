@@ -138,20 +138,19 @@ test('a day without a plan says so', async () => {
   assertEqual(shown(), '<p class="empty">Nothing planned</p>');
 });
 
-test('several trainings in a day fold, with the first one open, and each opens on its own', async () => {
+test('several trainings in a day all start open, and each folds on its own', async () => {
   openPlan();
   files[dayPath(otherDay)] = '# Run\n\n# Gym, Zdrofit\n- Bench press: 3×5\n\n# Rehab\n- Wrist curls: 3×6';
   await enterPlan();
   await pick(otherDay);
-  assertEqual(shown().includes('Bench press'), true, 'first with details open');
-  assertEqual(shown().includes('Wrist curls'), false, 'others folded');
+  assertEqual([shown().includes('Bench press'), shown().includes('Wrist curls')], [true, true], 'all open');
   click('plan-sessions', { action: 'session', index: '2' });
-  assertEqual(shown().includes('Wrist curls'), true, 'tapped one opens');
-  assertEqual(shown().includes('Bench press'), true, 'previous one stays open');
-  click('plan-sessions', { action: 'session', index: '2' });
-  assertEqual(shown().includes('Wrist curls'), false, 'tapping again folds it');
+  assertEqual(shown().includes('Wrist curls'), false, 'tapped one folds');
+  assertEqual(shown().includes('Bench press'), true, 'the other stays open');
   click('plan-sessions', { action: 'session', index: '1' });
-  assertEqual(shown().includes('Bench press'), false, 'the first folds too');
+  assertEqual(shown().includes('Bench press'), false, 'the other folds too');
+  click('plan-sessions', { action: 'session', index: '2' });
+  assertEqual(shown().includes('Wrist curls'), true, 'tapping again opens it');
   await pick(today);
   await pick(otherDay);
   assertEqual(shown().includes('Bench press'), true, 'another day starts fresh');
@@ -260,21 +259,23 @@ test('coming back to the plan shows the day and training left open', async () =>
   click('plan-sessions', { action: 'session', index: '1' });
   await enterPlan();
   assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'same day');
-  assertEqual(shown().includes('Wrist curls'), true, 'same trainings open');
-  assertEqual(shown().includes('Easy'), true, 'both of them');
-  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), sessions: [0, 1], seenOn: formatIsoDate(today) }, 'kept for next launch');
+  assertEqual(shown().includes('Easy'), true, 'open training still open');
+  assertEqual(shown().includes('Wrist curls'), false, 'folded training still folded');
+  assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), sessions: [0], seenOn: formatIsoDate(today) }, 'kept for next launch');
 });
 
-test('coming from Sets with an exercise opens today on the training that has it', async () => {
+test('coming from Sets with an exercise opens today with every training open', async () => {
   openPlan();
   sets.add({ exercise: 'Wrist curls', variant: '', reps: 6, weight: 20 });
   files[dayPath(today)] = '# Run\n- Easy: 5 km\n\n# Rehab\n- Wrist curls: 3×6';
   await enterPlan();
+  await pick(today);
+  click('plan-sessions', { action: 'session', index: '1' });
   await pick(otherDay);
   await enterPlan(encodeURIComponent('Wrist curls'));
   assertEqual(element('plan-date').value, formatIsoDate(today), 'today');
-  assertEqual(shown().includes('Wrist curls'), true, 'its training open');
-  assertEqual(shown().includes('Easy'), false, 'others folded');
+  assertEqual(shown().includes('Wrist curls'), true, 'its training open, even after folding it');
+  assertEqual(shown().includes('Easy'), true, 'the others open too');
 });
 
 test('the first visit on a new day opens today, also when coming back to the app', async () => {

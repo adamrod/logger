@@ -2,9 +2,9 @@ import { escapeHtml } from './format.js';
 import { CHECK_ICON, CHEVRON_ICON } from './icons.js';
 import { doseOf } from './plan.js';
 
-export function dayHtml(sessions, { open = null, isDone = () => false } = {}) {
+export function dayHtml(sessions, { open = sessions.map((_, index) => index), isDone = () => false } = {}) {
   if (!sessions.length) return '<p class="empty">Nothing planned</p>';
-  const canCollapse = sessions.length > 1 && open !== null;
+  const canCollapse = sessions.length > 1;
   return sessions.map((session, index) => sessionHtml(session, index, {
     isOpen: !canCollapse || open.includes(index), canCollapse, isDone,
   })).join('');
