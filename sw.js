@@ -1,4 +1,4 @@
-const VERSION = 163;
+const VERSION = 164;
 const CACHE = `logger-v${VERSION}`;
 const APP_SHELL = [
   './',
@@ -71,6 +71,7 @@ const APP_SHELL = [
   'js/undo.js',
   'js/variant-picker.js',
   'js/when-field.js',
+  'js/zip.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

@@ -103,7 +103,6 @@ ul { padding: 0; list-style: none; }
 .label { font-size: 13px; font-weight: 400; color: var(--muted); }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field-name { font-size: 15px; }
 
 .input {
   min-width: 0;
@@ -770,28 +769,18 @@ li:first-child > .option-new { border-top: none; }
 
 .plan-hint { padding: 10px var(--gutter) 0; border-top: 1px solid var(--divider); font-size: 13px; color: var(--muted); }
 
-.settings {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  padding: 24px var(--gutter) var(--screen-end);
-}
+.settings { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.settings::-webkit-scrollbar { display: none; }
 
-.settings-section { display: flex; flex-direction: column; gap: 14px; }
-.settings-section + .settings-section { margin-top: 36px; }
-.settings-section > .btn-secondary { height: 52px; }
+.settings-section { display: flex; flex-direction: column; gap: 12px; padding: 16px var(--gutter); }
+.settings-section + .settings-section { border-top: 1px solid var(--divider); }
+.settings-section .btn { height: 48px; font-size: 16px; }
 
 .select { position: relative; }
 .select .input { width: 100%; padding-right: 48px; -webkit-appearance: none; appearance: none; }
 .select .icon { position: absolute; top: 17px; right: 16px; pointer-events: none; }
 
-.sync-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
-.sync-row .btn { flex: none; height: 48px; font-size: 16px; }
-.sync-status { font-size: 14px; color: var(--muted); cursor: pointer; }
-
-.version { margin-top: auto; padding-top: 24px; text-align: center; font-size: 13px; color: var(--muted); }
+.version { flex: none; padding: 12px var(--gutter) var(--screen-end); text-align: center; font-size: 13px; color: var(--muted); }
 
 .gym-bar { display: flex; gap: 8px; }
 .gym-picker { flex: 1; min-width: 0; }

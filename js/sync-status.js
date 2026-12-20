@@ -2,7 +2,7 @@ import { formatShortWhen } from './format.js';
 import { isSyncConfigured } from './settings.js';
 import { hasUnsyncedChanges, lastSyncAt, sync, syncState } from './sync.js';
 
-const statuses = document.querySelectorAll('.history-sync');
+const statuses = document.querySelectorAll('.sync-status');
 
 export function initSyncStatus() {
   statuses.forEach((status) => status.addEventListener('click', sync));

@@ -141,7 +141,7 @@
         <h2 class="label" id="history-heading">History</h2>
         <a class="icon-button history-calendar" href="#calendar" aria-label="Calendar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></a>
         <button type="button" class="btn-text history-filter" id="history-all-variants" data-action="toggle-all-variants" aria-pressed="false" hidden>All variants</button>
-        <div class="sync-state history-sync" hidden>
+        <div class="sync-state sync-status" hidden>
           <span class="sync-text"></span>
           <button type="button" class="btn-text sync-button">Sync</button>
         </div>
@@ -379,7 +379,7 @@
       <div class="section-head">
         <h2 class="label" id="climb-history-heading">History</h2>
         <a class="icon-button history-calendar" href="#climb-calendar" aria-label="Calendar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></a>
-        <div class="sync-state history-sync" hidden>
+        <div class="sync-state sync-status" hidden>
           <span class="sync-text"></span>
           <button type="button" class="btn-text sync-button">Sync</button>
         </div>
@@ -508,7 +508,7 @@
     <section class="history competition-history" id="competition-history-section" aria-labelledby="competition-history-heading">
       <div class="section-head">
         <h2 class="label" id="competition-history-heading">History</h2>
-        <div class="sync-state history-sync" hidden>
+        <div class="sync-state sync-status" hidden>
           <span class="sync-text"></span>
           <button type="button" class="btn-text sync-button">Sync</button>
         </div>
@@ -677,7 +677,7 @@
     <section class="history" aria-labelledby="body-weight-history-heading">
       <div class="section-head">
         <h2 class="label" id="body-weight-history-heading">History</h2>
-        <div class="sync-state history-sync" hidden>
+        <div class="sync-state sync-status" hidden>
           <span class="sync-text"></span>
           <button type="button" class="btn-text sync-button">Sync</button>
         </div>
@@ -731,32 +731,35 @@
   <section class="screen" id="screen-settings" hidden>
     <main class="settings">
       <section class="settings-section" aria-labelledby="sync-heading">
-        <h2 class="label" id="sync-heading">Sync</h2>
-        <div class="field">
-          <label class="field-name" for="setting-owner">Owner</label>
-          <input class="input" id="setting-owner" data-setting="owner" placeholder="your-username"
-            autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="label-row">
+          <h2 class="label" id="sync-heading">Sync</h2>
+          <div class="sync-state sync-status" hidden>
+            <span class="sync-text"></span>
+            <button type="button" class="btn-text sync-button">Sync</button>
+          </div>
+        </div>
+        <div class="field-pair">
+          <div class="field">
+            <label class="label" for="setting-owner">Owner</label>
+            <input class="input" id="setting-owner" data-setting="owner" placeholder="username"
+              autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label class="label" for="setting-repo">Repository</label>
+            <input class="input" id="setting-repo" data-setting="repo" placeholder="logger-data"
+              autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
         </div>
         <div class="field">
-          <label class="field-name" for="setting-repo">Repository</label>
-          <input class="input" id="setting-repo" data-setting="repo" placeholder="logger-data"
-            autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-        <div class="field">
-          <label class="field-name" for="setting-token">Token</label>
+          <label class="label" for="setting-token">Token</label>
           <input class="input" id="setting-token" data-setting="token" type="password" placeholder="github_pat_…"
             autocomplete="off" spellcheck="false">
         </div>
-        <div class="sync-row">
-          <span class="sync-status" id="sync-status"></span>
-          <button type="button" class="btn btn-primary" id="sync-now">Sync</button>
-        </div>
       </section>
 
-      <section class="settings-section" aria-labelledby="screen-heading">
-        <h2 class="label" id="screen-heading">Screen</h2>
+      <section class="settings-section">
         <div class="field">
-          <label class="field-name" for="setting-screen-timeout">Timeout</label>
+          <label class="label" for="setting-screen-timeout">Screen timeout</label>
           <div class="select">
             <select class="input" id="setting-screen-timeout">
               <option value="0">System default</option>
@@ -773,13 +776,13 @@
       </section>
 
       <section class="settings-section" aria-labelledby="data-heading">
-        <h2 class="label" id="data-heading">Data</h2>
-        <button type="button" class="btn btn-secondary" id="export-sets">Export sets</button>
-        <button type="button" class="btn btn-secondary" id="export-body-weight">Export weights</button>
+        <div class="field">
+          <h2 class="label" id="data-heading">Data</h2>
+          <button type="button" class="btn btn-secondary" id="export-data">Export all data</button>
+        </div>
       </section>
-
-      <p class="version" id="app-version"></p>
     </main>
+    <p class="version" id="app-version"></p>
   </section>
 
   <footer class="tab-bar">
