@@ -7,9 +7,9 @@ import { onAction } from './events.js';
 import { roundValue } from './format.js';
 import { arrivingEntries, fadeOutEntries, leavingEntries, revealEntries, revealNewest } from './history.js';
 import { onHoldStep } from './hold-step.js';
-import { initLogPlan, renderLogPlan } from './log-plan.js';
 import { DECIMAL, INTEGER, bindNumberInput, stepInput } from './number-field.js';
-import { plannedSet } from './plan.js';
+import { plannedFor, plannedSet } from './plan.js';
+import { todayPlan } from './plan-screen.js';
 import { NO_RPE, formatRpe, stepRpe } from './rpe.js';
 import { countFields, countOf, unitOf } from './set-count.js';
 import { setHistoryHtml, variantOf } from './set-history.js';
@@ -35,6 +35,8 @@ const saveButton = document.getElementById('save-button');
 const historyEl = document.getElementById('history-list');
 const allVariantsToggle = document.getElementById('history-all-variants');
 const analysisLink = document.getElementById('analysis-link');
+const plannedLink = document.getElementById('log-planned');
+const plannedText = document.getElementById('log-planned-text');
 
 let selected = sets.getEntries().at(-1)?.exercise;
 let selectedVariant = variantFor(selected);
@@ -81,7 +83,6 @@ export function initLog() {
   initExercisePicker(selectExercise);
   initVariantPicker(selectVariant);
   initExerciseNote();
-  initLogPlan(logPlanned);
   fillForm(lastSetOf(currentExercise()) ?? EMPTY_SET);
   onAction([controls, historyEl, allVariantsToggle], actions);
   onHoldStep(controls, actions.step);
@@ -95,7 +96,7 @@ export function renderLog() {
   renderExerciseNote(exercise);
   const variant = isEditing() ? editedVariant : currentVariant();
   renderVariantPicker(exercise, variant);
-  renderLogPlan(exercise, variant);
+  renderPlanned(exercise, variant);
   editor.render();
   updateSaveButtons();
   const exerciseSets = sets.getEntries().filter((entry) => entry.exercise === exercise);
@@ -144,6 +145,12 @@ export function showExercise(exercise) {
     editor.stopEditing();
     renderLog();
   }
+}
+
+function renderPlanned(exercise, variant) {
+  plannedText.textContent = plannedFor(todayPlan(), exercise, variant);
+  plannedLink.hidden = !plannedText.textContent;
+  plannedLink.href = `#plan/${encodeURIComponent(exercise)}`;
 }
 
 export function logPlanned({ exercise, variant, dose }) {

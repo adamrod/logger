@@ -66,7 +66,8 @@ export function initPlan(onLogPlanned) {
   document.addEventListener('visibilitychange', showTodayOnNewDay);
 }
 
-export function enterPlan() {
+export function enterPlan(exercise = '') {
+  if (exercise) return showTodaysExercise(decodeURIComponent(exercise));
   return showDay(isNewDay() ? new Date() : selected, { isEntering: true });
 }
 
@@ -93,16 +94,23 @@ export function renderPlan() {
   syncButton.hidden = !canSync;
 }
 
-function showDay(date, { isEntering = false } = {}) {
+function showDay(date, { isEntering = false, session = dayPath(date) === dayPath(selected) ? openSession : null } = {}) {
   const isOtherWeek = weekStart(date).getTime() !== monday.getTime();
   const wasEditing = isEditing;
-  if (dayPath(date) !== dayPath(selected)) openSession = null;
+  openSession = session;
   selected = date;
   monday = weekStart(date);
   isEditing = false;
   savePlace();
   notifyChange();
   return isOtherWeek || isEntering || wasEditing ? syncPlan() : undefined;
+}
+
+function showTodaysExercise(name) {
+  const session = todayPlan().findIndex(({ lines }) => lines.some((line) => line.exercise === name));
+  const synced = showDay(new Date(), { isEntering: true, session: session < 0 ? null : session });
+  [...sessionsEl.querySelectorAll('[data-exercise]')].find(({ dataset }) => dataset.exercise === name)?.scrollIntoView({ block: 'center' });
+  return synced;
 }
 
 function showTodayOnNewDay() {

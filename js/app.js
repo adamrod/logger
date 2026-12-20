@@ -67,7 +67,6 @@ function route() {
   const isEntering = next !== current || location.hash !== enteredHash;
   current = next;
   enteredHash = location.hash;
-  if (isEntering) ENTER_HANDLERS[current]?.(param);
   const currentTab = PARENT_TABS[current] ?? current;
   document.querySelectorAll('.screen').forEach((screen) => {
     screen.hidden = screen.id !== `screen-${current}`;
@@ -76,6 +75,7 @@ function route() {
     if (tab.hash === `#${currentTab}`) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   });
+  if (isEntering) ENTER_HANDLERS[current]?.(param);
   render();
 }
 

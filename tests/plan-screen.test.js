@@ -2,6 +2,7 @@ import { onChange } from '../js/events.js';
 import { formatIsoDate, parseDateValue } from '../js/format.js';
 import { enterPlan, initPlan, renderPlan } from '../js/plan-screen.js';
 import { addDays, addWeeks, dayPath, weekStart } from '../js/plan.js';
+import { sets } from '../js/store.js';
 import { assertEqual, test } from './harness.js';
 import { element, handleFetch } from './setup.js';
 
@@ -259,6 +260,18 @@ test('coming back to the plan shows the day and training left open', async () =>
   assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'same day');
   assertEqual(shown().includes('Wrist curls'), true, 'same training open');
   assertEqual(JSON.parse(localStorage.getItem('logger.plan-place')), { day: formatIsoDate(otherDay), session: 1, seenOn: formatIsoDate(today) }, 'kept for next launch');
+});
+
+test('coming from Sets with an exercise opens today on the training that has it', async () => {
+  openPlan();
+  sets.add({ exercise: 'Wrist curls', variant: '', reps: 6, weight: 20 });
+  files[dayPath(today)] = '# Run\n- Easy: 5 km\n\n# Rehab\n- Wrist curls: 3×6';
+  await enterPlan();
+  await pick(otherDay);
+  await enterPlan(encodeURIComponent('Wrist curls'));
+  assertEqual(element('plan-date').value, formatIsoDate(today), 'today');
+  assertEqual(shown().includes('Wrist curls'), true, 'its training open');
+  assertEqual(shown().includes('Easy'), false, 'others folded');
 });
 
 test('the first visit on a new day opens today, also when coming back to the app', async () => {
