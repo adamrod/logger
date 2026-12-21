@@ -96,14 +96,15 @@ const pathOf = (log) => `${DATA_DIR}/${log.file}`;
 
 async function mergeWithRepo(repo, log, remote) {
   const path = pathOf(log);
-  const remoteEntries = parseCsv(remote?.text ?? '', log.numbers).filter((entry) => entry.timestamp);
   const local = log.beginSync();
-  const entries = mergeEntries(local.entries, remoteEntries, local.syncMeta);
+  const entries = remote ? mergeEntries(local.entries, entriesIn(remote, log), local.syncMeta) : local.entries;
   const at = syncedAt(entries);
   const text = toCsv(entries, columnsOf(log, remote?.text ?? ''));
   if (text !== remote?.text) await writeFile(repo, path, text, remote?.sha);
   log.applySync({ entries, at });
 }
+
+const entriesIn = ({ text }, log) => parseCsv(text, log.numbers).filter((entry) => entry.timestamp);
 
 function columnsOf(log, remoteText) {
   const unknown = csvColumns(remoteText).filter((column) => column && !log.columns.includes(column));

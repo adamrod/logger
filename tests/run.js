@@ -26,6 +26,7 @@ import './highlight.test.js';
 import './app-version.test.js';
 import './sw.test.js';
 import './zip.test.js';
+import './settings-screen.test.js';
 import { runTests } from './harness.js';
 
 await runTests();

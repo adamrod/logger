@@ -65,7 +65,8 @@ export function initPlan(onLogPlanned) {
   sessionsEl.addEventListener('touchstart', startTouch, { passive: true });
   sessionsEl.addEventListener('touchend', stepDayOnSwipe, { passive: true });
   onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)), 'log-planned': onLogPlanned });
-  document.addEventListener('visibilitychange', showTodayOnNewDay);
+  document.addEventListener('visibilitychange', refreshOnReturn);
+  window.addEventListener('online', syncPlan);
 }
 
 export function enterPlan(exercise = '') {
@@ -123,8 +124,10 @@ function showTodaysExercise(name) {
   return synced;
 }
 
-function showTodayOnNewDay() {
-  if (document.visibilityState === 'visible' && !isEditing && isNewDay()) showDay(new Date());
+function refreshOnReturn() {
+  if (document.visibilityState !== 'visible') return;
+  if (!isEditing && isNewDay()) showDay(new Date(), { isEntering: true });
+  else syncPlan();
 }
 
 function renderStrip() {
@@ -208,11 +211,8 @@ export async function syncPlan() {
   while (wantsSync) {
     wantsSync = false;
     problem = null;
-    try {
-      await Promise.all(pathsToSync().map(syncDay));
-    } catch {
-      problem = navigator.onLine ? 'Sync failed' : 'Offline';
-    }
+    const days = await Promise.allSettled(pathsToSync().map(syncDay));
+    if (days.some(({ status }) => status === 'rejected')) problem = navigator.onLine ? 'Sync failed' : 'Offline';
   }
   syncing = false;
   if (isEditing && textInput.value !== selectedText()) textInput.value = selectedText();
@@ -233,8 +233,9 @@ async function syncDay(path) {
     keep(path, { text: draft, sha: response.content.sha, draft: latest === draft ? null : latest });
   } catch (error) {
     if (!isConflict(error)) throw error;
-    keep(path, { ...planAt(path), draft: null });
-    await load(path);
+    const file = await readFile(getSettings(), path);
+    if (file?.sha === sha) throw error;
+    keep(path, planIn(file));
     problem = 'Changed elsewhere';
   }
 }
@@ -242,8 +243,10 @@ async function syncDay(path) {
 async function load(path) {
   const file = await readFile(getSettings(), path);
   if (planAt(path).draft !== null) return;
-  keep(path, { text: file?.text ?? '', sha: file?.sha, draft: null });
+  keep(path, planIn(file));
 }
+
+const planIn = (file) => ({ text: file?.text ?? '', sha: file?.sha, draft: null });
 
 function keep(path, plan) {
   plans = { ...plans, [path]: plan };

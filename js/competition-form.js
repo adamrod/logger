@@ -57,10 +57,14 @@ export function openCompetitionForm({ competition = null, name = '' }) {
   zonePointsInput.value = shown.zonePoints;
   errorEl.hidden = true;
   form.hidden = false;
-  render();
+  renderCompetitionForm();
 }
 
 export const isCompetitionFormOpen = () => !form.hidden;
+
+export function hideCompetitionForm() {
+  form.hidden = true;
+}
 
 function newCompetition(name) {
   const startAt = Math.ceil(Date.now() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS;
@@ -112,16 +116,16 @@ function submit(event) {
 
 function confirmDelete(isConfirming) {
   isConfirmingDelete = isConfirming;
-  render();
+  renderCompetitionForm();
 }
 
 function close(savedName) {
-  form.hidden = true;
+  hideCompetitionForm();
   document.activeElement?.blur();
   onClose(savedName);
 }
 
-function render() {
+export function renderCompetitionForm() {
   formActions.hidden = isConfirmingDelete;
   deleteActions.hidden = !isConfirmingDelete;
   cancelButton.hidden = allCompetitions().length === 0;

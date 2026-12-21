@@ -25,8 +25,8 @@ let onClose = () => {};
 export function initGymForm(closeHandler) {
   onClose = closeHandler;
   onAction([form], {
-    scale: ({ scale: chosen }) => { scale = chosen; render(); },
-    count: ({ steps }) => { count = Math.min(MAX_COUNT, Math.max(MIN_COUNT, count + Number(steps))); render(); },
+    scale: ({ scale: chosen }) => { scale = chosen; renderGymForm(); },
+    count: ({ steps }) => { count = Math.min(MAX_COUNT, Math.max(MIN_COUNT, count + Number(steps))); renderGymForm(); },
     cancel: () => close(null),
   });
   form.addEventListener('submit', submit);
@@ -39,6 +39,10 @@ export function openGymForm(gym) {
 
 export const isGymFormOpen = () => !form.hidden;
 
+export function hideGymForm() {
+  form.hidden = true;
+}
+
 export function showFirstGymForm() {
   if (form.hidden) showForm({ name: '', isNew: true });
 }
@@ -50,9 +54,8 @@ function showForm({ name, grades = null, isNew }) {
   nameInput.value = name;
   customInput.value = scale === 'custom' ? grades.join(', ') : '';
   errorEl.hidden = true;
-  cancelButton.hidden = allGyms().length === 0;
   form.hidden = false;
-  render();
+  renderGymForm();
 }
 
 function formGrades() {
@@ -81,12 +84,13 @@ function submit(event) {
 }
 
 function close(saved) {
-  form.hidden = true;
+  hideGymForm();
   nameInput.blur();
   onClose(saved);
 }
 
-function render() {
+export function renderGymForm() {
+  cancelButton.hidden = allGyms().length === 0;
   markPressed(scaleGroup, 'scale', scale);
   countField.hidden = scale !== 'numbers';
   customInput.hidden = scale !== 'custom';

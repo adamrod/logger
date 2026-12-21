@@ -9,6 +9,8 @@ const ERRORS = {
   422: 'GitHub rejected the update. Try again.',
 };
 
+let lastWrite = Promise.resolve();
+
 export const isConflict = (error) => CONFLICTS.includes(error.status);
 
 export async function readFile(repo, path) {
@@ -20,7 +22,9 @@ export async function readFile(repo, path) {
 
 export function writeFile(repo, path, text, sha) {
   const body = JSON.stringify({ message: `Update ${path} from Logger`, content: encodeBase64(text), sha });
-  return request(repo, `contents/${path}`, { method: 'PUT', body });
+  const write = lastWrite.then(() => request(repo, `contents/${path}`, { method: 'PUT', body }));
+  lastWrite = write.catch(() => {});
+  return write;
 }
 
 async function request({ owner, repo, token }, endpoint, options = {}) {

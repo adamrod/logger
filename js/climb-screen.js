@@ -6,7 +6,7 @@ import {
 } from './climbing.js';
 import { onAction } from './events.js';
 import { countText, escapeHtml, formatDateTimeSecondsValue, formatDuration } from './format.js';
-import { initGymForm, isGymFormOpen, openGymForm, showFirstGymForm } from './gym-form.js';
+import { hideGymForm, initGymForm, isGymFormOpen, openGymForm, renderGymForm, showFirstGymForm } from './gym-form.js';
 import { allGyms, gradesAt, gymGrades } from './gyms.js';
 import { arrivingEntries, fadeOutEntries, leavingEntries, revealEntries, revealNewest } from './history.js';
 import { EDIT_ICON, REMOVE_ICON } from './icons.js';
@@ -176,6 +176,7 @@ export function editClimb(id) {
 export async function revealClimbs(step) {
   stopEditing();
   await fadeOutEntries(historyEl, leavingEntries(step, climbs));
+  hideGymForm();
   savePlace({ gym: step.place.gym ?? place.gym, selected: step.place.selected ?? null });
   step.apply();
   revealEntries(historyEl, arrivingEntries(step, climbs));
@@ -183,6 +184,7 @@ export async function revealClimbs(step) {
 
 export function renderClimb() {
   if (!currentGym()) showFirstGymForm();
+  renderGymForm();
   gymPicker.render(currentGym());
   gymBar.hidden = isGymFormOpen();
   controls.hidden = isGymFormOpen();

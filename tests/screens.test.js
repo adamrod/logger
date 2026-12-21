@@ -79,6 +79,10 @@ test('submitting the search picks the first match, or adds the name when nothing
   sets.add({ exercise: 'Deadlift', reps: 3, weight: 120 });
   submitSearch('dead');
   assertEqual(currentExercise(), 'Deadlift', 'matching search');
+  sets.add({ exercise: 'Deficit deadlift', reps: 3, weight: 90 });
+  sets.add({ exercise: 'Barbell deadlift', reps: 3, weight: 90 });
+  submitSearch('deadlift');
+  assertEqual(currentExercise(), 'Deadlift', 'the exact name wins over an earlier partial match');
   submitSearch('Nordic curl');
   assertEqual(currentExercise(), 'Nordic curl', 'new name');
 });

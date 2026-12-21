@@ -1,8 +1,8 @@
-import { hasLiveCompetition, initCompetition, renderCompetition } from '../js/competition-screen.js';
+import { hasLiveCompetition, initCompetition, renderCompetition, revealCompetition } from '../js/competition-screen.js';
 import { onChange } from '../js/events.js';
 import { formatDateTimeValue } from '../js/format.js';
 import { competitionAttempts, competitions } from '../js/store.js';
-import { nextUndo } from '../js/undo.js';
+import { nextUndo, trackPlace } from '../js/undo.js';
 import { assertEqual, test } from './harness.js';
 import { element } from './setup.js';
 
@@ -65,6 +65,10 @@ test('with no competition yet the form opens, and saving it shows a board of its
   openCompetitions();
   assertEqual([element('competition-form').hidden, element('competition-controls').hidden], [false, true], 'form shown first');
   assertEqual(document.activeElement === element('competition-name'), false, 'name not focused on arrival');
+  assertEqual(element('competition-cancel').hidden, true, 'nothing to go back to');
+  competitions.add({ name: 'Synced Open', start: `${NEXT_YEAR}-02-01T14:00:00.000Z`, end: `${NEXT_YEAR}-02-01T16:00:00.000Z`, first: 1, last: 5, topPoints: 10, zonePoints: 1 });
+  assertEqual(element('competition-cancel').hidden, false, 'cancel offered once a competition arrives');
+  nextUndo().apply();
   fillForm({ name: ' Spring Open ', start: `${NEXT_YEAR}-03-01T14:00`, end: `${NEXT_YEAR}-03-01T16:30`, first: '11', last: '40' });
   submit();
   const { name, start, end, first, last, topPoints, zonePoints } = named('Spring Open');
@@ -221,6 +225,17 @@ test('deleting a competition takes its tries with it, and undo brings both back'
   assertEqual([named('Gone Open') ?? null, left()], [null, 0], 'deleted');
   nextUndo().apply();
   assertEqual([named('Gone Open').timestamp, left()], [timestamp, 2], 'restored');
+});
+
+test('undo closes the form left open, so the restored competition is in view', async () => {
+  openCompetitions();
+  trackPlace(() => ({ screen: 'competition' }));
+  addCompetition('Undone Open');
+  logOn(1, 'A');
+  click('competition-actions', { action: 'edit' });
+  await revealCompetition(nextUndo());
+  trackPlace(() => null);
+  assertEqual([element('competition-form').hidden, element('competition-controls').hidden], [true, false]);
 });
 
 test('a running competition shows the time left and counts as live', () => {

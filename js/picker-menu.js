@@ -10,8 +10,9 @@ const hasWordStarting = (name, query) => ` ${normalized(name)}`.includes(` ${nor
 
 export const matchingNames = (names, query) => names.filter((name) => hasWordStarting(name, query));
 
-export const isNewName = (names, query) => normalized(query) !== ''
-  && !names.some((name) => normalized(name) === normalized(query));
+const exactName = (names, query) => names.find((name) => normalized(name) === normalized(query));
+
+export const isNewName = (names, query) => normalized(query) !== '' && exactName(names, query) === undefined;
 
 export function createPickerMenu(id, { names, onPick, onAdd = null, actions = {}, extrasHtml = () => '', onClose = () => {} }) {
   const picker = document.getElementById(`${id}-picker`);
@@ -35,8 +36,8 @@ export function createPickerMenu(id, { names, onPick, onAdd = null, actions = {}
     event.preventDefault();
     const query = queryInput.value.trim();
     if (!query) return;
-    const [first] = matchingNames(names(), query);
-    if (first) choose(onPick, first);
+    const match = exactName(names(), query) ?? matchingNames(names(), query)[0];
+    if (match) choose(onPick, match);
     else if (onAdd) choose(onAdd, query);
   });
   document.addEventListener('click', (event) => {

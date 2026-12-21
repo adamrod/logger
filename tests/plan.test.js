@@ -95,7 +95,13 @@ test('a sub-step named like a variant links to the exercise above it, other sub-
 test('the planned reps and weight are read from the dose', () => {
   assertEqual(JSON.stringify(plannedSet('3 sets of 5 × 80 kg @8, rest 3 min')), JSON.stringify({ reps: 5, weight: 80 }));
   assertEqual(JSON.stringify(plannedSet('set 1 of 3 × 42.5 kg. Sets 2–3 of 3 × 45 kg')), JSON.stringify({ reps: 3, weight: 42.5 }));
-  assertEqual(plannedSet('3 sets of 8, rest 90 s'), null);
+});
+
+test('planned reps are read without a weight too, the top of a range, but not minutes', () => {
+  assertEqual(plannedSet('3 sets of 5 @6, rest 2 min'), { reps: 5 });
+  assertEqual(plannedSet('1 set of 10–12, rest 90 s'), { reps: 12 });
+  assertEqual(plannedSet('2 sets of 15 min'), null);
+  assertEqual(plannedSet('half crimp, rest 3 min'), null);
 });
 
 test('a planned hold is read in seconds, with its weight when it has one', () => {

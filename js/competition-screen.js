@@ -1,6 +1,8 @@
 import { statTilesHtml } from './climb-report.js';
 import { RESULTS, attemptsIn, boardOf, clockOf, endOf, liveCompetition, nextResult, scoreOf } from './competition.js';
-import { initCompetitionForm, isCompetitionFormOpen, openCompetitionForm } from './competition-form.js';
+import {
+  hideCompetitionForm, initCompetitionForm, isCompetitionFormOpen, openCompetitionForm, renderCompetitionForm,
+} from './competition-form.js';
 import { allCompetitions, competitionById, competitionNamed } from './competitions.js';
 import { onAction } from './events.js';
 import { countText, escapeHtml, formatDuration, formatTime, formatWhen } from './format.js';
@@ -86,6 +88,7 @@ export const hasLiveCompetition = () => liveCompetition(allCompetitions(), Date.
 export const competitionPlace = () => ({ competition: currentCompetition()?.timestamp ?? null, boulder: place.boulder });
 
 export function revealCompetition(step) {
+  hideCompetitionForm();
   savePlace({ competition: step.place.competition ?? place.competition, boulder: step.place.boulder ?? place.boulder });
   step.apply();
 }
@@ -101,6 +104,7 @@ export function renderCompetition() {
   historySection.hidden = isFormOpen;
   if (isFormOpen) {
     labelEl.textContent = FORM_LABEL;
+    renderCompetitionForm();
     return;
   }
   const board = boardOf(competition, competitionAttempts.getEntries());

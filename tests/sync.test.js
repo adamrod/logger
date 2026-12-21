@@ -163,6 +163,14 @@ test('a data file too big for GitHub to inline is read whole, so its entries are
   assertEqual(bodyWeights.getEntries()[0].weight, 90, 'pulled');
 });
 
+test('a data file missing from the repository is written back from here, not emptied here', async () => {
+  const before = bodyWeights.getEntries();
+  delete files['data/bodyweight.csv'];
+  await sync();
+  assertEqual(bodyWeights.getEntries(), before, 'kept here');
+  assertEqual(remoteWeights(), before.map((entry) => entry.weight), 'written back');
+});
+
 test('a column this app version does not know is kept when it writes the file', async () => {
   files['data/gyms.csv'] = 'timestamp,gym,grades,wall\n2026-01-01T10:00:00.000Z,Murall,1|2,Cave\n';
   gyms.add({ gym: 'Boulderland', grades: '1|2' });

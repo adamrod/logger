@@ -457,3 +457,16 @@ test('the first gym form opens without grabbing focus, while adding a gym focuse
   assertEqual(document.activeElement === element('gym-name'), true, 'added gym');
   click('gym-form', { action: 'cancel' });
 });
+
+test('the first gym form can be cancelled once a gym arrives from GitHub, and undo closes it', () => withPlaces(async () => {
+  openClimb();
+  startFresh('4');
+  log('attempt');
+  element('gym-form').hidden = true;
+  showFirstGymForm();
+  element('gym-cancel').hidden = true;
+  renderClimb();
+  assertEqual(element('gym-cancel').hidden, false, 'cancel offered');
+  await revealClimbs(nextUndo());
+  assertEqual([element('gym-form').hidden, element('climb-controls').hidden], [true, false], 'closed by undo');
+}));

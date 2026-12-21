@@ -12,12 +12,24 @@ const otherDay = addDays(monday, today.getDay() === 4 ? 2 : 3);
 const files = {};
 const requests = [];
 let rejectWrites = false;
+let writesInFlight = 0;
 let isOffline = false;
 let isOpen = false;
 
 const response = (status, body) => ({ status, ok: status < 300, json: async () => body });
 const toBase64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 const fromBase64 = (base64) => new TextDecoder().decode(Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)));
+
+const shaOf = (file) => `sha of ${files[file]}`;
+
+async function write(file, content) {
+  if (rejectWrites || writesInFlight > 0) return response(409, {});
+  writesInFlight += 1;
+  await null;
+  writesInFlight -= 1;
+  files[file] = fromBase64(content);
+  return response(200, { content: { sha: shaOf(file) } });
+}
 
 function openPlan() {
   requests.length = 0;
@@ -27,19 +39,15 @@ function openPlan() {
     const file = url.split('/contents/')[1];
     requests.push(`${method} ${file}`);
     if (isOffline) throw new TypeError('offline');
-    if (method === 'PUT' && rejectWrites) return response(409, {});
-    if (method === 'PUT') {
-      files[file] = fromBase64(JSON.parse(body).content);
-      return response(200, { content: { sha: 'saved' } });
-    }
-    return file in files ? response(200, { content: toBase64(files[file]), sha: 'loaded' }) : response(404, {});
+    if (method === 'PUT') return write(file, JSON.parse(body).content);
+    return file in files ? response(200, { content: toBase64(files[file]), sha: shaOf(file) }) : response(404, {});
   });
   initPlan();
   onChange(renderPlan);
 }
 
 async function settle() {
-  for (let tick = 0; tick < 40; tick += 1) await null;
+  for (let tick = 0; tick < 100; tick += 1) await null;
 }
 
 const click = (id, dataset) => element(id).dispatch('click', { target: { closest: () => ({ dataset }) } });
@@ -223,6 +231,35 @@ test('an edit rejected because the day changed elsewhere gives way to the newer 
   assertEqual(syncText(), 'Changed elsewhere');
 });
 
+test('an edit rejected while the day itself is unchanged is kept and saved next time', async () => {
+  openPlan();
+  await enterPlan();
+  rejectWrites = true;
+  await toggleEditing();
+  type('# Still mine');
+  await toggleEditing();
+  rejectWrites = false;
+  assertEqual([shown().includes('Still mine'), syncText()], [true, 'Sync failed'], 'kept');
+  await enterPlan();
+  assertEqual([files[dayPath(today)], syncText()], ['# Still mine', 'Synced'], 'saved');
+});
+
+test('edits to several days made offline all reach GitHub, which takes one write at a time', async () => {
+  openPlan();
+  isOffline = true;
+  for (const [date, text] of [[today, '# First'], [otherDay, '# Second']]) {
+    await pick(date);
+    await toggleEditing();
+    type(text);
+    await toggleEditing();
+  }
+  isOffline = false;
+  await enterPlan();
+  assertEqual([files[dayPath(today)], files[dayPath(otherDay)]], ['# First', '# Second']);
+  assertEqual(syncText(), 'Synced');
+  await pick(today);
+});
+
 test('an edit left unsynced in another week is saved when any week syncs', async () => {
   openPlan();
   isOffline = true;
@@ -294,6 +331,15 @@ test('the first visit on a new day opens today, also when coming back to the app
   document.dispatch('visibilitychange', {});
   await settle();
   assertEqual(element('plan-date').value, formatIsoDate(otherDay), 'later the same day the chosen day stays');
+});
+
+test('coming back to the app loads the plan changed meanwhile', async () => {
+  openPlan();
+  await pick(today);
+  files[dayPath(today)] = '# Changed by the coach';
+  document.dispatch('visibilitychange', {});
+  await settle();
+  assertEqual(shown().includes('Changed by the coach'), true);
 });
 
 function swipeDay(dx, dy = 0) {

@@ -4,7 +4,7 @@ const SESSION = /^#\s+(.*)$/;
 const PHASE = /^##\s+(.*)$/;
 const ITEM = /^(\s*)[-*]\s+(.*)$/;
 const PLANNED_SET = /(\d+)( s)? × (\d+(?:\.\d+)?) kg/;
-const PLANNED_HOLD = /of (\d+) s\b/;
+const PLANNED_COUNT = /\bsets? of (?:\d+–)?(\d+)\b(?! min)( s\b)?/;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 
@@ -63,10 +63,12 @@ export function linkDay(sessions, exercises, variantsOf) {
 
 export function plannedSet(dose) {
   const set = dose.match(PLANNED_SET);
-  if (set) return { [set[2] ? 'seconds' : 'reps']: Number(set[1]), weight: Number(set[3]) };
-  const hold = dose.match(PLANNED_HOLD);
-  return hold ? { seconds: Number(hold[1]) } : null;
+  if (set) return { ...plannedCount(set), weight: Number(set[3]) };
+  const count = dose.match(PLANNED_COUNT);
+  return count && plannedCount(count);
 }
+
+const plannedCount = ([, count, isTimed]) => ({ [isTimed ? 'seconds' : 'reps']: Number(count) });
 
 export const doseOf = ({ what, text }) => (what ? text : '');
 
