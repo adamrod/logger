@@ -141,11 +141,21 @@ export function attemptsByGrade(attempts, grades) {
     .sort(byRankDescending(grades));
 }
 
+function withGradesBetween(climbed, grades) {
+  const ranks = climbed.map((grade) => grades.indexOf(grade)).filter((rank) => rank >= 0);
+  const ranked = grades.slice(Math.min(...ranks), Math.max(...ranks) + 1).reverse();
+  return [...ranked, ...climbed.filter((grade) => !grades.includes(grade))];
+}
+
 export function gradePyramid(attempts, allAttempts, grades) {
-  const climbs = climbsIn(attempts).map((climb) => ({ grade: climb.grade, isSent: isSentBy(climb, allAttempts) }));
-  return [...Map.groupBy(climbs, (climb) => climb.grade)]
-    .map(([grade, list]) => ({ grade, ...sentCounts(list) }))
-    .sort(byRankDescending(grades));
+  const flashedIds = new Set(flashesAmong(allAttempts, allAttempts).map((attempt) => attempt.climb));
+  const climbs = climbsIn(attempts)
+    .map((climb) => ({ grade: climb.grade, isSent: isSentBy(climb, allAttempts), isFlashed: flashedIds.has(climb.id) }));
+  const byGrade = Map.groupBy(climbs, (climb) => climb.grade);
+  return withGradesBetween([...byGrade.keys()], grades).map((grade) => {
+    const list = byGrade.get(grade) ?? [];
+    return { grade, flashed: list.filter((climb) => climb.isFlashed).length, ...sentCounts(list) };
+  });
 }
 
 export function tagCounts(attempts, allAttempts) {

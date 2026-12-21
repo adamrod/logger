@@ -124,8 +124,17 @@ test('the pyramid and the tags count a climb as sent once it was sent by its las
   ];
   const sentAfter = tries('later', 'T', { grade: '7', tags: 'Crimps' }, DAY_MINUTES);
   const all = [...sentBefore, ...range, ...sentAfter];
-  assertEqual(gradePyramid(range, all, grades), [{ grade: '7', sent: 0, total: 1 }, { grade: '6', sent: 2, total: 2 }]);
+  assertEqual(gradePyramid(range, all, grades), [{ grade: '7', flashed: 0, sent: 0, total: 1 }, { grade: '6', flashed: 1, sent: 2, total: 2 }]);
   assertEqual(tagCounts(range, all), [{ tag: 'Crimps', sent: 1, total: 2 }, { tag: 'Slab', sent: 2, total: 2 }]);
+});
+
+test('the pyramid shows the grades skipped between the easiest and the hardest climb', () => {
+  const attempts = [...tries('easy', 'T', { grade: '4' }), ...tries('hard', 'AT', { grade: '6' }, 10)];
+  assertEqual(gradePyramid(attempts, attempts, grades), [
+    { grade: '6', flashed: 0, sent: 1, total: 1 },
+    { grade: '5', flashed: 0, sent: 0, total: 0 },
+    { grade: '4', flashed: 1, sent: 1, total: 1 },
+  ]);
 });
 
 test('a record is the hardest send of a session that beats every earlier session at that gym and discipline', () => {

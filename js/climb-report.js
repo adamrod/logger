@@ -1,6 +1,8 @@
 import { isTop } from './climbing.js';
 import { escapeHtml } from './format.js';
 
+const PYRAMID_PARTS = ['is-flashed', 'is-sent', 'is-open'];
+
 const percent = (part, whole) => `${Math.round((part / whole) * 100)}%`;
 
 export const sectionHtml = (title, content, legend = '') => (content ? `
@@ -24,7 +26,8 @@ export const flashRateText = (rate) => (rate === null ? null : percent(rate, 1))
 
 export const DOTS_LEGEND = '<span class="legend"><span class="dot is-top"></span>top<span class="dot"></span>attempt</span>';
 
-export const CELLS_LEGEND = '<span class="legend"><span class="cell is-sent"></span>sent<span class="cell"></span>not yet</span>';
+export const PYRAMID_LEGEND = `<span class="legend">${['flash', 'sent', 'not yet']
+  .map((label, i) => `<span class="pyramid-key ${PYRAMID_PARTS[i]}"></span>${label}`).join('')}</span>`;
 
 const dotsHtml = (attempts) => `<span class="dots">${attempts.map((attempt) => `<span class="dot${isTop(attempt) ? ' is-top' : ''}"></span>`).join('')}</span>`;
 
@@ -38,13 +41,16 @@ export function attemptRowsHtml(byGrade) {
 }
 
 export function pyramidHtml(pyramid) {
-  const cells = (sent, total) => Array.from({ length: total }, (_, i) => `<span class="cell${i < sent ? ' is-sent' : ''}"></span>`).join('');
-  const rowHtml = ({ grade, sent, total }) => `
-    <li class="grade-row">
-      <span class="climb-grade">${escapeHtml(grade)}</span><span class="cells">${cells(sent, total)}</span>
-      <span class="grade-count">${sent} of ${total}</span>
+  const widest = Math.max(...pyramid.map(({ total }) => total));
+  const partHtml = (count, i) => (count ? `<span class="pyramid-part ${PYRAMID_PARTS[i]}" style="flex-grow: ${count}"></span>` : '');
+  const rowHtml = ({ grade, flashed, sent, total }) => `
+    <li class="pyramid-row${total ? '' : ' is-empty'}">
+      <span class="pyramid-grade">${escapeHtml(grade)}</span>
+      <span class="pyramid-bar" role="img" aria-label="${flashed} flashed, ${sent - flashed} sent later, ${total - sent} not yet"
+        style="width: ${percent(total, widest)}">${[flashed, sent - flashed, total - sent].map(partHtml).join('')}</span>
+      <span class="grade-count">${total ? `${sent} of ${total}` : '—'}</span>
     </li>`;
-  return pyramid.length ? `<ul class="grade-rows">${pyramid.map(rowHtml).join('')}</ul>` : '';
+  return pyramid.length ? `<ul class="pyramid">${pyramid.map(rowHtml).join('')}</ul>` : '';
 }
 
 export function tagBarsHtml(counts) {

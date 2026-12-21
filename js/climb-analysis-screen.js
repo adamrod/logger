@@ -1,7 +1,7 @@
 import { createRangePicker, markPressed } from './chart-controls.js';
 import { sessionHighsSvg } from './climb-charts.js';
 import {
-  CELLS_LEGEND, flashRateText, pyramidHtml, sectionHtml, statTilesHtml, tagBarsHtml, topsDetail,
+  PYRAMID_LEGEND, flashRateText, pyramidHtml, sectionHtml, statTilesHtml, tagBarsHtml, topsDetail,
 } from './climb-report.js';
 import { currentGym, currentKind } from './climb-screen.js';
 import { climbStats, climbingSessions, gradePyramid, kindOf, sessionHighs, tagCounts } from './climbing.js';
@@ -57,6 +57,6 @@ function analysisHtml(attempts, sessions, all, grades) {
   return `
     <div class="climb-section">${tiles}</div>
     ${sectionHtml('Hardest per session', sessionHighsSvg(sessionHighs(sessions, all, grades), grades), LEGEND)}
-    ${sectionHtml('Pyramid', pyramidHtml(gradePyramid(attempts, all, grades)), CELLS_LEGEND)}
+    ${sectionHtml('Pyramid', pyramidHtml(gradePyramid(attempts, all, grades)), PYRAMID_LEGEND)}
     ${sectionHtml('Sends by tag', tagBarsHtml(tagCounts(attempts, all)))}`;
 }
