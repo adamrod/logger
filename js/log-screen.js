@@ -4,7 +4,7 @@ import { initExerciseNote, renderExerciseNote, showNote } from './exercise-note.
 import { highlightExercise, initExercisePicker, renderExercisePicker } from './exercise-picker.js';
 import { highlightVariants, initVariantPicker, renderVariantPicker } from './variant-picker.js';
 import { onAction } from './events.js';
-import { roundValue } from './format.js';
+import { escapeHtml, roundValue } from './format.js';
 import { arrivingEntries, fadeOutEntries, leavingEntries, revealEntries, revealNewest } from './history.js';
 import { onHoldStep } from './hold-step.js';
 import { DECIMAL, INTEGER, bindNumberInput, stepInput } from './number-field.js';
@@ -148,8 +148,9 @@ export function showExercise(exercise) {
 }
 
 function renderPlanned(exercise, variant) {
-  plannedText.textContent = plannedFor(todayPlan(), exercise, variant);
-  plannedLink.hidden = !plannedText.textContent;
+  const doses = plannedFor(todayPlan(), exercise, variant);
+  plannedText.innerHTML = doses.map((dose) => `<span>${escapeHtml(dose)}</span>`).join(' ');
+  plannedLink.hidden = !doses.length;
   plannedLink.href = `#plan/${encodeURIComponent(exercise)}`;
 }
 

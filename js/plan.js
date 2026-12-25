@@ -73,21 +73,31 @@ const plannedCount = ([, count, isTimed]) => ({ [isTimed ? 'seconds' : 'reps']: 
 export const doseOf = ({ what, text }) => (what ? text : '');
 
 export function plannedFor(sessions, exercise, variant) {
-  const planned = sessions.flatMap(({ lines }) => plannedLines(lines)).filter((line) => line.exercise === exercise);
-  const match = planned.find((line) => line.variant === variant) ?? planned.find((line) => !line.variant);
-  if (match) return match.dose;
-  return planned.length ? `${planned[0].variant}: ${planned[0].dose}` : '';
+  const steps = sessions.flatMap(({ lines }) => plannedSteps(lines))
+    .map((step) => step.filter((line) => line.exercise === exercise));
+  const matches = steps.flatMap((step) => linesForVariant(step, variant));
+  if (matches.length) return matches.map(({ dose }) => dose);
+  return steps.flat().map((line) => `${line.variant}: ${line.dose}`);
 }
 
-function plannedLines(lines) {
-  let parent = null;
-  return lines.flatMap((line) => {
-    if (line.kind !== 'item') return [];
-    if (!line.isNested) parent = line;
-    const parentDose = line.isNested && parent?.exercise === line.exercise ? doseOf(parent) : '';
-    const dose = [doseOf(line), parentDose].filter(Boolean).join(' · ');
-    return line.exercise && dose ? [{ ...line, dose }] : [];
+function linesForVariant(step, variant) {
+  const own = step.filter((line) => line.variant === variant);
+  return own.length ? own : step.filter((line) => !line.variant);
+}
+
+function plannedSteps(lines) {
+  const steps = [];
+  lines.filter(({ kind }) => kind === 'item').forEach((line) => {
+    if (line.isNested && steps.length) steps.at(-1).push(line);
+    else steps.push([line]);
   });
+  return steps.map(withDoses);
+}
+
+function withDoses([first, ...nested]) {
+  const withParentDose = (line) => [doseOf(line), first.exercise === line.exercise && doseOf(first)].filter(Boolean).join(' · ');
+  return [{ ...first, dose: doseOf(first) }, ...nested.map((line) => ({ ...line, dose: withParentDose(line) }))]
+    .filter(({ exercise, dose }) => exercise && dose);
 }
 
 function linkLines(lines, exercises, variantsOf) {

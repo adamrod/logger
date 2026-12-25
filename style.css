@@ -335,9 +335,10 @@ li:first-child > .option-new { border-top: none; }
 
 .stopwatch-option { display: flex; align-items: center; gap: 8px; height: 44px; font-size: 13px; color: var(--muted); }
 
-.log-planned { display: block; margin: -12px 0; padding: 12px 0; font-size: 15px; line-height: 20px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.log-planned { display: flex; gap: 8px; margin: -12px 0; padding: 12px 0; font-size: 15px; line-height: 20px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .log-planned:active { opacity: 0.6; }
-.log-planned .label { margin-right: 4px; }
+.log-planned .label { flex: none; line-height: inherit; }
+.log-planned-doses { display: grid; gap: 4px; min-width: 0; }
 
 .check {
   display: grid;
@@ -562,7 +563,7 @@ li:first-child > .option-new { border-top: none; }
 .history-date { grid-column: 1; height: 32px; padding: 0 14px 0 0; border: none; background: none; font-size: 14px; line-height: 32px; color: var(--muted); text-align: left; white-space: nowrap; }
 .history-since { position: relative; grid-column: 1 / -1; height: 8px; border-bottom: 1px solid var(--row-divider); }
 .history-gap { position: absolute; bottom: -9px; left: 0; z-index: 1; padding-right: 6px; background: var(--bg); font-size: 12px; line-height: 14px; color: var(--muted); }
-.history-row .set-lead { font-size: 13px; line-height: 32px; }
+.history-row .set-lead { padding-block: 7px; overflow: visible; font-size: 13px; line-height: 18px; white-space: normal; }
 .history-day[aria-current="date"] .history-date,
 .set[aria-current="date"] .set-lead:first-child { font-weight: 600; color: var(--text); }
 

@@ -111,20 +111,31 @@ test('a planned hold is read in seconds, with its weight when it has one', () =>
 
 test('the plan for an exercise is its line as written, with the line above a variant sub-step', () => {
   const day = linked('# Gym\n- Pull ups, Rings: 4 sets of 2 × 45 kg @8, rest 3 min\n- Edge lifting 25 mm: half crimp, rest 3 min\n  - Left: 3 sets of 3 × 47.5 kg @8\n  - Right\n- Wrist curls: 3 sets of 12 each arm, with straps');
-  assertEqual(plannedFor(day, 'Pull ups', 'Rings'), '4 sets of 2 × 45 kg @8, rest 3 min');
-  assertEqual(plannedFor(day, 'Edge lifting 25 mm', 'Left'), '3 sets of 3 × 47.5 kg @8 · half crimp, rest 3 min');
-  assertEqual(plannedFor(day, 'Edge lifting 25 mm', 'Right'), 'half crimp, rest 3 min');
-  assertEqual(plannedFor(day, 'Wrist curls', 'Barbell sitting'), '3 sets of 12 each arm, with straps');
+  assertEqual(plannedFor(day, 'Pull ups', 'Rings'), ['4 sets of 2 × 45 kg @8, rest 3 min']);
+  assertEqual(plannedFor(day, 'Edge lifting 25 mm', 'Left'), ['3 sets of 3 × 47.5 kg @8 · half crimp, rest 3 min']);
+  assertEqual(plannedFor(day, 'Edge lifting 25 mm', 'Right'), ['half crimp, rest 3 min']);
+  assertEqual(plannedFor(day, 'Wrist curls', 'Barbell sitting'), ['3 sets of 12 each arm, with straps']);
 });
 
 test('a planned exercise in another variant names that variant, and an unplanned one has no plan', () => {
   const day = linked('# Gym\n- Pull ups, Rings: 4 sets of 2 × 45 kg @8\n- Edge lifting 25 mm');
-  assertEqual(plannedFor(day, 'Pull ups', 'Bar'), 'Rings: 4 sets of 2 × 45 kg @8');
-  assertEqual(plannedFor(day, 'Edge lifting 25 mm', ''), '');
-  assertEqual(plannedFor(day, 'Wrist curls', ''), '');
+  assertEqual(plannedFor(day, 'Pull ups', 'Bar'), ['Rings: 4 sets of 2 × 45 kg @8']);
+  assertEqual(plannedFor(day, 'Edge lifting 25 mm', ''), []);
+  assertEqual(plannedFor(day, 'Wrist curls', ''), []);
 });
 
 test('a sub-step with no line above it is planned on its own', () => {
   const day = linked('# Rehab\n  - Wrist curls, Barbell sitting: 3 sets of 6 × 56 kg');
-  assertEqual(plannedFor(day, 'Wrist curls', 'Barbell sitting'), '3 sets of 6 × 56 kg');
+  assertEqual(plannedFor(day, 'Wrist curls', 'Barbell sitting'), ['3 sets of 6 × 56 kg']);
+});
+
+test('an exercise planned more than once a day lists every dose in plan order', () => {
+  const day = linked('# Strength\n## Warm-up\n- Pull ups: 2 easy sets\n## Main\n- Pull ups, Rings: 4 sets of 2\n# Evening\n- Pull ups: 3 sets of 5');
+  assertEqual(plannedFor(day, 'Pull ups', 'Rings'), ['2 easy sets', '4 sets of 2', '3 sets of 5']);
+  assertEqual(plannedFor(day, 'Pull ups', ''), ['2 easy sets', '3 sets of 5']);
+});
+
+test('an exercise planned only in other variants lists each of them by name', () => {
+  const day = linked('# Gym\n- Pull ups, Rings: 4 sets of 2\n- Pull ups, Bar: 3 sets of 5');
+  assertEqual(plannedFor(day, 'Pull ups', ''), ['Rings: 4 sets of 2', 'Bar: 3 sets of 5']);
 });
