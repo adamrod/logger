@@ -1,4 +1,4 @@
-const VERSION = 174;
+const VERSION = 175;
 const CACHE = `logger-v${VERSION}`;
 const SERVER_CLOCK_SPREAD_MS = 20_000;
 const APP_SHELL = [
@@ -57,6 +57,7 @@ const APP_SHELL = [
   'js/picker-menu.js',
   'js/plan-links.js',
   'js/plan-marks.js',
+  'js/plan-progress.js',
   'js/plan-screen.js',
   'js/plan.js',
   'js/plan-view.js',

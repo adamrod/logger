@@ -1,6 +1,7 @@
 import { parseDay } from '../js/plan.js';
 import { linkPlan } from '../js/plan-links.js';
-import { markNext, trackDay } from '../js/plan-marks.js';
+import { markNext } from '../js/plan-marks.js';
+import { startLine, trackDay } from '../js/plan-progress.js';
 import { planMarks, sets } from '../js/store.js';
 import { assertEqual, test } from './harness.js';
 
@@ -62,6 +63,50 @@ test('a warm-up cut short and marked done keeps the sets logged before', () => {
   logSet('Bar hangs');
   tapFirst(plan);
   assertEqual(progressOf(plan), ['1/3 done', '0/3 open']);
+});
+
+const counts = (text) => linesOf(text).flatMap(({ mark }) => (mark ? [`${mark.logged}/${mark.planned}`] : []));
+let clock = new Date(2025, 2, 10, 12).getTime();
+
+function tick() {
+  clock += 1000;
+  return clock;
+}
+
+function logNow(exercise) {
+  sets.add({ exercise, variant: '', seconds: 10, weight: 0, timestamp: new Date(tick()).toISOString() });
+}
+
+function logFrom(plan, line, exercise, count) {
+  const realNow = Date.now;
+  Date.now = tick;
+  startLine(linesOf(plan).filter(({ mark }) => mark)[line].mark);
+  Date.now = realNow;
+  for (let i = 0; i < count; i += 1) logNow(exercise);
+}
+
+test('sets logged from the main line count there, and the warm-up stays open', () => {
+  const plan = planTwice('Sloper hangs');
+  logFrom(plan, 1, 'Sloper hangs', 3);
+  assertEqual(counts(plan), ['0/3', '3/3']);
+  logFrom(plan, 1, 'Sloper hangs', 1);
+  assertEqual(counts(plan), ['0/3', '3/3'], 'an extra main set is not a warm-up');
+});
+
+test('sets logged from the warm-up line count there, and any more go on to the main work', () => {
+  const plan = planTwice('Pinch hangs');
+  logFrom(plan, 0, 'Pinch hangs', 2);
+  assertEqual(counts(plan), ['2/3', '0/3']);
+  logNow('Pinch hangs');
+  logNow('Pinch hangs');
+  assertEqual(counts(plan), ['3/3', '1/3']);
+});
+
+test('each line keeps its own sets when switching between them', () => {
+  const plan = planTwice('Jug hangs');
+  logFrom(plan, 0, 'Jug hangs', 1);
+  logFrom(plan, 1, 'Jug hangs', 2);
+  assertEqual(counts(plan), ['1/3', '2/3']);
 });
 
 test('a skipped line passes its sets on', () => {

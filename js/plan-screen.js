@@ -5,7 +5,8 @@ import { isConflict, readFile, writeFile } from './github.js';
 import { highlight } from './highlight.js';
 import { addDays, addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
 import { linkPlan } from './plan-links.js';
-import { markNext, trackDay } from './plan-marks.js';
+import { markNext } from './plan-marks.js';
+import { startLine, trackDay } from './plan-progress.js';
 import { dayHtml } from './plan-view.js';
 import { getSettings, isSyncConfigured } from './settings.js';
 import { planMarks } from './store.js';
@@ -76,7 +77,11 @@ export function initPlan(onLogPlanned) {
   sessionsEl.addEventListener('touchstart', startTouch, { passive: true });
   sessionsEl.addEventListener('touchend', stepDayOnSwipe, { passive: true });
   onAction([sessionsEl], {
-    session: ({ index }) => toggleSession(Number(index)), 'log-planned': onLogPlanned, mark: markNext,
+    session: ({ index }) => toggleSession(Number(index)), mark: markNext,
+    'log-planned': (planned) => {
+      startLine(planned);
+      onLogPlanned(planned);
+    },
   });
   onAction([conflictEl], { version: ({ version }) => showVersion(version), 'keep-version': keepShownVersion });
   document.addEventListener('visibilitychange', refreshOnReturn);

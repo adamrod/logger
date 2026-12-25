@@ -28,19 +28,20 @@ function lineHtml(line) {
   return `<div class="${itemClass(line)}">${line.mark ? markHtml(line.mark) : ''}${line.exercise ? plannedHtml(line) : `<p>${itemTextHtml(line)}</p>`}</div>`;
 }
 
+const placeAttributes = (place) => ['day', 'training', 'phase', 'item'].map((key) => `data-${key}="${escapeHtml(place[key])}"`).join(' ');
+
 function markHtml({ day, training, phase, item, status, logged, planned }) {
   const progress = `${logged}/${planned}`;
   const state = status === 'partial' ? `${progress} sets` : status;
-  return `<button type="button" class="plan-mark is-${status}" data-action="mark" data-day="${day}" data-training="${escapeHtml(training)}"
-    data-phase="${escapeHtml(phase)}" data-item="${escapeHtml(item)}" data-status="${status}" aria-label="${escapeHtml(item)}: ${state}">
+  return `<button type="button" class="plan-mark is-${status}" data-action="mark" ${placeAttributes({ day, training, phase, item })} data-status="${status}" aria-label="${escapeHtml(item)}: ${state}">
     <span class="plan-mark-box">${status === 'partial' ? progress : MARK_ICONS[status] ?? ''}</span>
   </button>`;
 }
 
 function plannedHtml(line) {
-  const { exercise, variant, isNew } = line;
+  const { exercise, variant, isNew, mark } = line;
   return `<button type="button" class="plan-planned" data-action="log-planned"
-    data-exercise="${escapeHtml(exercise)}" data-variant="${escapeHtml(variant)}" data-dose="${escapeHtml(doseOf(line))}">
+    data-exercise="${escapeHtml(exercise)}" data-variant="${escapeHtml(variant)}" data-dose="${escapeHtml(doseOf(line))}"${mark ? ` ${placeAttributes(mark)}` : ''}>
     <span>${itemTextHtml(line)}${isNew ? '<span class="visually-hidden">, add to Sets</span>' : ''}</span>${isNew ? ADD_ICON : CHEVRON_ICON}
   </button>`;
 }
