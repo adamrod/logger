@@ -25,7 +25,7 @@ test('a goal without logs shows its target and done date', () => {
 test('an edge lift goal for each hand counts the best day of the weaker hand', () => {
   const sets = [...bothHands('2025-03-10', 52.5, 52.5), lift('2025-03-12', 'Left', 20), ...bothHands('2025-03-12', 45, 50), lift('2025-03-14', 'Right', 58), ...bothHands('2025-03-16', 60, 60).map((set) => ({ ...set, exercise: 'Edge lifting 17 mm' }))];
   assertEqual(progress(EDGE_LIFT, { sets }), {
-    title: 'Edge lift 25 mm, each hand', value: '52.5 / 60 kg', share: 0.875, detail: 'best on 10 Mar 2025', note: 'last 45 kg on 12 Mar',
+    title: 'Edge lift 25 mm per hand', value: '52.5 / 60 kg', share: 0.875, detail: 'best on 10 Mar 2025', note: 'last 45 kg on 12 Mar',
   });
 });
 

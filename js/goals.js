@@ -48,7 +48,7 @@ function edgeLiftProgress(goal, { sets }) {
   const latest = days.at(-1);
   const best = highest(days, ({ weaker }) => weaker);
   return {
-    title: `Edge lift ${size} mm, each hand`,
+    title: `Edge lift ${size} mm per hand`,
     value: `${roundValue(best.weaker)} / ${target} kg`,
     share: best.weaker / target,
     detail: `best on ${formatDate(best.date)}`,

@@ -433,19 +433,22 @@ li:first-child > .option-new { border-top: none; }
 
 .analysis-empty { margin-top: 0; padding: 12px var(--gutter) 0; border-top: 1px solid var(--divider); }
 
-.goal { padding: 12px 0; border-top: 1px solid var(--row-divider); }
+.goal { padding: 12px 0; }
+.goal:not(:first-child) { border-top: 1px solid var(--row-divider); }
+.goal:first-child { padding-top: 4px; }
 .goal-row { display: flex; align-items: baseline; justify-content: space-between; column-gap: 12px; font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
 .goal-value { font-weight: 600; }
 .goal-value, .goal-date { flex: none; }
 .goal-detail { flex-wrap: wrap; }
 .goal-date, .goal-detail { font-size: 14px; line-height: 20px; color: var(--muted); }
 .goal .tag-track { margin: 8px 0 6px; }
-.goal-fold { margin: 0 var(--gutter); border-top: 1px solid var(--divider); }
+.goal-fold { margin: 0 var(--gutter) 12px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; }
 .goal-fold summary { display: flex; align-items: center; gap: 6px; height: 48px; font-size: 16px; font-weight: 600; list-style: none; cursor: pointer; }
 .goal-fold summary::-webkit-details-marker { display: none; }
 .goal-fold .icon { margin-left: auto; color: var(--muted); transition: transform 0.2s; }
 .goal-fold[open] .icon { transform: rotate(90deg); }
 .goal-count { font-weight: 400; color: var(--muted); }
+.goal-tests { margin-top: 20px; }
 .goal-tests .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .goal-dates { margin-top: 8px; }
 
