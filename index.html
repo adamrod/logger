@@ -749,13 +749,19 @@
       </div>
       <div class="analysis-head">
         <h1 class="analysis-title">Goals</h1>
-        <p class="chart-meta" id="goals-summary"></p>
       </div>
       <p class="empty analysis-empty" id="goals-empty" hidden></p>
-      <ul id="goals-active"></ul>
-      <details class="goal-fold" id="goals-later" hidden>
-        <summary>Later <span class="goal-count" id="goals-later-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-        <ul id="goals-later-list"></ul>
+      <details class="goal-fold" id="goals-started" open hidden>
+        <summary>Started <span class="goal-count" id="goals-started-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <ul id="goals-started-list"></ul>
+      </details>
+      <details class="goal-fold" id="goals-paused" hidden>
+        <summary>Paused <span class="goal-count" id="goals-paused-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <ul id="goals-paused-list"></ul>
+      </details>
+      <details class="goal-fold" id="goals-not-started" hidden>
+        <summary>Not started <span class="goal-count" id="goals-not-started-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <ul id="goals-not-started-list"></ul>
       </details>
       <details class="goal-fold" id="goals-done" hidden>
         <summary>Done <span class="goal-count" id="goals-done-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>

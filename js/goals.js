@@ -1,8 +1,9 @@
 import { isSend, tagsOf } from './climbing.js';
 import { byTimestamp, entryDate } from './entry-log.js';
-import { dayKey, formatDate, parseDateValue, roundValue } from './format.js';
+import { dayKey, formatDate, formatShortDay, parseDateValue, roundValue } from './format.js';
 import { variantOf } from './set-history.js';
 
+const STATUSES = ['started', 'paused', 'not started', 'done'];
 const EDGE_LIFT_GOAL = /^hangboard lift, (\d+) mm (\d+) kg/i;
 const KILTER_GOAL = /^V(\d+) kilterboard, (> )?(\d+) deg$/i;
 const KILTER_GYM = 'Kilter Board';
@@ -19,27 +20,26 @@ const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const highest = (items, valueOf) => items.reduce((best, item) => (valueOf(item) > valueOf(best) ? item : best));
 
-export function groupGoals(rows) {
-  const goals = rows.filter(({ goal }) => goal);
-  return {
-    active: goals.filter(({ status }) => status === 'started'),
-    later: goals.filter(({ status }) => status !== 'started' && status !== 'done'),
-    done: goals.filter(({ status }) => status === 'done').sort((a, b) => doneDateOf(b).localeCompare(doneDateOf(a))),
-  };
-}
+const statusOf = ({ status }) => (STATUSES.includes(status) ? status : 'not started');
 
 const doneDateOf = (goal) => goal['done date'] ?? '';
 
-export function describeGoal(goal) {
+const latestDoneFirst = (a, b) => doneDateOf(b).localeCompare(doneDateOf(a));
+
+export function groupGoals(rows) {
+  const goals = rows.filter(({ goal }) => goal).sort(latestDoneFirst);
+  return STATUSES.map((status) => ({ status, goals: goals.filter((goal) => statusOf(goal) === status) }));
+}
+
+export function describeGoal(goal, logs) {
+  const progress = goal.status === 'started' ? edgeLiftProgress(goal, logs) ?? kilterProgress(goal, logs) : null;
   const doneDate = doneDateOf(goal);
-  return {
+  return progress ?? {
     title: capitalize(goal.goal),
-    value: doneDate ? formatDate(parseDateValue(doneDate)) : goal.status ?? '',
+    value: doneDate && formatDate(parseDateValue(doneDate)),
     detail: goal.criteria ?? '',
   };
 }
-
-export const describeProgress = (goal, logs) => edgeLiftProgress(goal, logs) ?? kilterProgress(goal, logs) ?? describeGoal(goal);
 
 function edgeLiftProgress(goal, { sets }) {
   const [, size, target] = textOf(goal).match(EDGE_LIFT_GOAL) ?? [];
@@ -48,18 +48,18 @@ function edgeLiftProgress(goal, { sets }) {
   const latest = days.at(-1);
   const best = highest(days, ({ weaker }) => weaker);
   return {
-    title: `Edge lift ${size} mm`,
-    value: `${roundValue(latest.weaker)} / ${target} kg`,
-    share: latest.weaker / target,
-    detail: `Left ${roundValue(latest.left)} · Right ${roundValue(latest.right)}`,
-    note: best.weaker > latest.weaker ? `best ${roundValue(best.weaker)}, ${formatDate(best.date)}` : '',
+    title: `Edge lift ${size} mm, each hand`,
+    value: `${roundValue(best.weaker)} / ${target} kg`,
+    share: best.weaker / target,
+    detail: `best on ${formatDate(best.date)}`,
+    note: best.weaker > latest.weaker ? `last ${roundValue(latest.weaker)} kg on ${formatShortDay(latest.date)}` : '',
   };
 }
 
 function bothHandDays(sets) {
   return [...Map.groupBy(sets, (set) => dayKey(entryDate(set))).values()].map((daySets) => {
     const [left, right] = ['Left', 'Right'].map((hand) => heaviest(daySets.filter((set) => variantOf(set) === hand)));
-    return { date: entryDate(daySets[0]), left, right, weaker: Math.min(left, right) };
+    return { date: entryDate(daySets[0]), weaker: Math.min(left, right) };
   }).filter(({ weaker }) => weaker > 0);
 }
 
@@ -68,26 +68,23 @@ const heaviest = (sets) => Math.max(0, ...sets.map(({ weight }) => weight ?? 0))
 function kilterProgress(goal, { climbs }) {
   const [, target, isSteeper, angle] = textOf(goal).match(KILTER_GOAL) ?? [];
   const sends = climbs.filter((climb) => climb.gym === KILTER_GYM && climb.grade in V_GRADES && isSend(climb))
-    .map((climb) => ({ grade: V_GRADES[climb.grade], angle: angleOf(climb) }));
-  const counted = sends.filter((send) => (isSteeper ? send.angle > angle : send.angle >= angle));
-  if (!counted.length) return null;
-  const hardest = highest(counted, ({ grade }) => grade);
-  const best = highest(sends, ({ grade }) => grade);
+    .map((climb) => ({ grade: V_GRADES[climb.grade], angle: angleOf(climb) }))
+    .filter((send) => (isSteeper ? send.angle > angle : send.angle >= angle));
+  if (!sends.length) return null;
+  const best = Math.max(...sends.map(({ grade }) => grade));
   return {
     title: `Kilter V${target}${isSteeper ? ', steeper than' : ' at'} ${angle}°`,
-    value: `V${hardest.grade} / V${target}`,
-    share: hardest.grade / target,
-    detail: sentAt(hardest.grade, counted),
-    note: best.grade > hardest.grade ? `best ${sentAt(best.grade, sends)}` : '',
+    value: `V${best} / V${target}`,
+    share: best / target,
+    detail: `best at ${anglesText(sends.filter(({ grade }) => grade === best))}`,
   };
 }
 
 const angleOf = (climb) => Number.parseInt(tagsOf(climb).find((tag) => ANGLE_TAG.test(tag)), 10);
 
-function sentAt(grade, sends) {
-  const angles = new Set(sends.filter((send) => send.grade === grade && send.angle >= 0).map(({ angle }) => angle));
-  const list = LIST.format([...angles].sort((a, b) => a - b).map((angle) => `${angle}°`));
-  return list ? `V${grade} at ${list}` : `V${grade}`;
+function anglesText(sends) {
+  const angles = [...new Set(sends.map(({ angle }) => angle))].sort((a, b) => a - b);
+  return LIST.format(angles.map((angle) => `${angle}°`));
 }
 
 export function strengthTests(rows) {

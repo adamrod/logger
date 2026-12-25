@@ -18,24 +18,24 @@ async function openGoals(github) {
   renderGoals();
 }
 
-const summary = () => element('goals-summary').textContent;
+const counts = () => ['started', 'paused', 'not-started', 'done'].map((status) => element(`goals-${status}-count`).textContent).join();
 
 test('goals that never loaded say so', async () => {
   await openGoals('fails');
-  assertEqual([element('goals-status').textContent, element('goals-empty').hidden, summary()], ['Sync failed', false, '']);
+  assertEqual([element('goals-status').textContent, element('goals-empty').hidden, counts()], ['Sync failed', false, '0,0,0,0']);
 });
 
 test('goals and strength tests are read from the repo', async () => {
   await openGoals('works');
-  assertEqual([element('goals-status').textContent, element('goals-empty').hidden, summary()], ['', true, '1 active · 1 later · 1 done']);
-  assertEqual(element('goals-active').innerHTML.includes('Sleep &lt;7&gt;'), true, 'escaped');
+  assertEqual([element('goals-status').textContent, element('goals-empty').hidden, counts()], ['', true, '1,1,0,1']);
+  assertEqual(element('goals-started-list').innerHTML.includes('Sleep &lt;7&gt;'), true, 'escaped');
   assertEqual(element('goals-done-list').innerHTML.includes('4 Feb 2020'), true, 'done date');
   assertEqual(element('goals-tests').innerHTML.includes('+1.5'), true, 'change');
 });
 
 test('goals stay on screen when a later load fails', async () => {
   await openGoals('fails');
-  assertEqual([element('goals-status').textContent, summary()], ['Sync failed', '1 active · 1 later · 1 done']);
+  assertEqual([element('goals-status').textContent, counts()], ['Sync failed', '1,1,0,1']);
   await openGoals('isMissing');
-  assertEqual(summary(), '1 active · 1 later · 1 done');
+  assertEqual(counts(), '1,1,0,1');
 });

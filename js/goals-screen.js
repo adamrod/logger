@@ -1,16 +1,14 @@
 import { sectionHtml, statTilesHtml } from './climb-report.js';
 import { notifyChange } from './events.js';
 import { escapeHtml, formatDate, formatDelta } from './format.js';
-import { describeGoal, describeProgress, groupGoals, strengthTests } from './goals.js';
+import { describeGoal, groupGoals, strengthTests } from './goals.js';
 import { createRepoTable } from './repo-table.js';
 import { isSyncConfigured } from './settings.js';
 import { climbs, sets } from './store.js';
 
 const screenEl = document.getElementById('screen-goals');
 const statusEl = document.getElementById('goals-status');
-const summaryEl = document.getElementById('goals-summary');
 const emptyEl = document.getElementById('goals-empty');
-const activeEl = document.getElementById('goals-active');
 const testsEl = document.getElementById('goals-tests');
 
 const goals = createRepoTable({ path: 'data/goals.csv', key: 'logger.goals.csv' });
@@ -35,16 +33,12 @@ export async function enterGoals() {
 }
 
 export function renderGoals() {
-  const { active, later, done } = groupGoals(goals.getRows());
-  const hasGoals = active.length + later.length + done.length > 0;
+  const groups = groupGoals(goals.getRows());
   const logs = { sets: sets.getEntries(), climbs: climbs.getEntries() };
   statusEl.textContent = problem;
-  summaryEl.textContent = hasGoals ? `${active.length} active · ${later.length} later · ${done.length} done` : '';
-  emptyEl.hidden = hasGoals;
+  emptyEl.hidden = groups.some((group) => group.goals.length);
   emptyEl.textContent = emptyText();
-  activeEl.innerHTML = active.map((goal) => describeProgress(goal, logs)).sort(trackedFirst).map(goalHtml).join('');
-  renderFold('later', later);
-  renderFold('done', done);
+  groups.forEach((group) => renderGroup(group, logs));
   testsEl.innerHTML = strengthTests(tindeq.getRows()).map(testHtml).join('');
 }
 
@@ -60,10 +54,11 @@ function emptyText() {
   return problem ? 'Goals can’t be loaded right now.' : 'No goals yet.';
 }
 
-function renderFold(name, list) {
-  document.getElementById(`goals-${name}`).hidden = !list.length;
-  document.getElementById(`goals-${name}-count`).textContent = list.length;
-  document.getElementById(`goals-${name}-list`).innerHTML = list.map((goal) => goalHtml(describeGoal(goal))).join('');
+function renderGroup({ status, goals: list }, logs) {
+  const id = `goals-${status.replace(' ', '-')}`;
+  document.getElementById(id).hidden = !list.length;
+  document.getElementById(`${id}-count`).textContent = list.length;
+  document.getElementById(`${id}-list`).innerHTML = list.map((goal) => describeGoal(goal, logs)).sort(trackedFirst).map(goalHtml).join('');
 }
 
 const isTracked = ({ share }) => share !== undefined;
@@ -75,7 +70,7 @@ function goalHtml(goal) {
   const bar = isTracked(goal) ? `<div class="tag-track"><span class="tag-fill" style="width: ${Math.min(100, Math.round(share * 100))}%"></span></div>` : '';
   return `
     <li class="goal">
-      <div class="goal-row"><span class="goal-title">${escapeHtml(title)}</span><span class="${isTracked(goal) ? 'goal-value' : 'goal-status'}">${escapeHtml(value)}</span></div>
+      <div class="goal-row"><span class="goal-title">${escapeHtml(title)}</span><span class="${isTracked(goal) ? 'goal-value' : 'goal-date'}">${escapeHtml(value)}</span></div>
       ${bar}
       ${detail ? `<div class="goal-row goal-detail"><span>${escapeHtml(detail)}</span><span>${escapeHtml(note)}</span></div>` : ''}
     </li>`;
