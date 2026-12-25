@@ -40,6 +40,8 @@ export function formatWhen(date) {
 
 export const formatShortDay = (date) => DAY_MONTH.format(date);
 
+export const formatDate = (date) => DAY_MONTH_YEAR.format(date);
+
 export const formatLongDay = (date) => (date.getFullYear() === new Date().getFullYear() ? LONG_DAY : LONG_DAY_YEAR).format(date);
 
 export const countText = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;

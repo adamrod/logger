@@ -239,7 +239,7 @@ async function keepVersion(version) {
 
 test('a day changed here and elsewhere keeps both versions until one is chosen', async () => {
   await editDayChangedElsewhere('# Mine', '# Newer');
-  assertEqual([element('plan-conflict').hidden, element('plan-edit').hidden, syncText()], [false, true, 'Changed elsewhere'], 'choice offered');
+  assertEqual([element('plan-conflict').hidden, element('plan-edit').hidden, syncText()], [false, true, '2 versions'], 'choice offered');
   assertEqual(shown().includes('Mine'), true, 'own edit shown');
   click('plan-conflict', { action: 'version', version: 'theirs' });
   assertEqual(shown().includes('Newer'), true, 'other version shown');

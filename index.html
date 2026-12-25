@@ -702,9 +702,12 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <div class="sync-state" id="plan-sync" hidden>
-          <span class="sync-text" id="plan-sync-text"></span>
-          <button type="button" class="btn-text sync-button" id="plan-sync-button">Sync</button>
+        <div class="plan-tools">
+          <a class="icon-button" href="#goals" aria-label="Goals"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4.5 3 4.5H6"/></svg></a>
+          <div class="sync-state" id="plan-sync" hidden>
+            <span class="sync-text" id="plan-sync-text"></span>
+            <button type="button" class="btn-text sync-button" id="plan-sync-button">Sync</button>
+          </div>
         </div>
       </div>
       <div class="plan-strip" id="plan-strip" role="group" aria-label="Days"></div>
@@ -736,6 +739,30 @@
         <p class="plan-hint"># Training, details · ## Phase · - Exercise: dose</p>
       </div>
     </main>
+  </section>
+
+  <section class="screen" id="screen-goals" hidden>
+    <div class="analysis">
+      <div class="analysis-nav">
+        <a class="text-link" href="#plan">‹ Plan</a>
+        <span class="chart-meta" id="goals-status" role="status"></span>
+      </div>
+      <div class="analysis-head">
+        <h1 class="analysis-title">Goals</h1>
+        <p class="chart-meta" id="goals-summary"></p>
+      </div>
+      <p class="empty analysis-empty" id="goals-empty" hidden></p>
+      <ul id="goals-active"></ul>
+      <details class="goal-fold" id="goals-later" hidden>
+        <summary>Later <span class="goal-count" id="goals-later-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <ul id="goals-later-list"></ul>
+      </details>
+      <details class="goal-fold" id="goals-done" hidden>
+        <summary>Done <span class="goal-count" id="goals-done-count"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <ul id="goals-done-list"></ul>
+      </details>
+      <div class="goal-tests" id="goals-tests"></div>
+    </div>
   </section>
 
   <section class="screen" id="screen-settings" hidden>

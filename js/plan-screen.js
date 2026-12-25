@@ -256,7 +256,7 @@ function keepTheirs() {
 
 function currentStatus() {
   if (syncing) return { text: 'Syncing…' };
-  if (conflictedPath()) return { text: 'Changed elsewhere' };
+  if (conflictedPath()) return { text: '2 versions' };
   if (problem) return { text: problem, canSync: true };
   if (hasDrafts()) return { text: 'Not synced', canSync: true };
   return { text: 'Synced', isSynced: true };

@@ -11,6 +11,7 @@ import { enterDayCalendar, initDayCalendar, renderDayCalendar } from './day-cale
 import { enterDay, initDay, renderDay } from './day-screen.js';
 import { onChange } from './events.js';
 import { forgetLoggedNames } from './exercises.js';
+import { enterGoals, initGoals, renderGoals } from './goals-screen.js';
 import { initKeepAwake } from './keep-awake.js';
 import { currentExercise, initLog, logPlanned, renderLog, revealSets } from './log-screen.js';
 import { enterPlan, initPlan, renderPlan, revealMarks, syncPlan } from './plan-screen.js';
@@ -22,6 +23,7 @@ import { initUndoButtons, renderUndoButtons } from './undo-buttons.js';
 
 const RENDERERS = {
   plan: renderPlan,
+  goals: renderGoals,
   log: renderLog,
   climb: renderClimb,
   'climb-session': renderClimbSession,
@@ -36,6 +38,7 @@ const RENDERERS = {
 };
 const ENTER_HANDLERS = {
   plan: enterPlan,
+  goals: enterGoals,
   analysis: enterAnalysis,
   day: enterDay,
   calendar: enterDayCalendar,
@@ -46,6 +49,7 @@ const ENTER_HANDLERS = {
   competition: enterCompetition,
 };
 const PARENT_TABS = {
+  goals: 'plan',
   analysis: 'log',
   day: 'log',
   calendar: 'log',
@@ -121,6 +125,7 @@ initAnalysis();
 initDay();
 initDayCalendar();
 initPlan(showPlanned);
+initGoals();
 initSettings();
 initSyncStatus();
 initUndoButtons(showReplayed);
