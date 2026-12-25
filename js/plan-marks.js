@@ -4,7 +4,6 @@ import { variantOf } from './set-history.js';
 import { planMarks, sets } from './store.js';
 
 const UNTRACKED_PHASE = 'notes';
-const WARM_UP_PHASE = 'warm-up';
 const NEXT_STATUS = { open: 'done', partial: 'done', done: 'skipped', skipped: null };
 
 const nameOf = ({ exercise, variant, what, text }) => (exercise ? [exercise, variant].filter(Boolean).join(', ') : what || text);
@@ -49,18 +48,17 @@ function hasOwnMark(line, below) {
   return !below.slice(0, end === -1 ? below.length : end).some(({ exercise }) => exercise);
 }
 
-const isWarmUp = ({ mark }) => mark.phase.toLowerCase() === WARM_UP_PHASE;
-
-const isSameWork = (a, b) => a.exercise === b.exercise && (!a.variant || !b.variant || a.variant === b.variant);
-
 const isSetOf = ({ exercise, variant }) => (set) => set.exercise === exercise && (!variant || variantOf(set) === variant);
 
+function isBeforeMark({ mark }) {
+  const { status, timestamp } = markOf(mark) ?? {};
+  return (set) => !status || (status === 'done' && set.timestamp < timestamp);
+}
+
 function countSets(lines, daySets) {
-  const work = lines.filter((line) => !isWarmUp(line));
-  const counted = lines.filter((line) => !isWarmUp(line) || !work.some((other) => isSameWork(line, other)));
   let left = daySets;
-  return new Map(counted.map((line) => {
-    const own = left.filter(isSetOf(line)).slice(0, line.sets);
+  return new Map(lines.map((line) => {
+    const own = left.filter(isSetOf(line)).filter(isBeforeMark(line)).slice(0, line.sets);
     left = left.filter((set) => !own.includes(set));
     return [line, own.length];
   }));

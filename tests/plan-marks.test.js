@@ -35,34 +35,52 @@ test('an exercise split into variants is tracked by its variants', () => {
 
 const statusesOf = (text) => linesOf(text).flatMap(({ mark }) => (mark ? [mark.status] : []));
 
-test('sets count for the main work, not also for a warm-up of the same exercise', () => {
-  const plan = '# Gym\n## Warm-up\n- Block pulls: 2 sets of 10 s\n## Main\n- Block pulls: 2 sets of 10 s × 0 kg';
+const planTwice = (exercise) => `# Gym\n## Warm-up\n- ${exercise}: 3 sets of 10 s\n## Main\n- ${exercise}: 3 sets of 10 s × 0 kg`;
+const progressOf = (text) => linesOf(text).flatMap(({ mark }) => (mark ? [`${mark.logged}/${mark.planned} ${mark.status}`] : []));
+const tapFirst = (text) => markNext(linesOf(text).find(({ mark }) => mark).mark);
+
+test('an exercise planned twice fills its lines in plan order, each set counted once', () => {
+  const plan = planTwice('Block pulls');
+  [1, 2, 3].forEach(() => logSet('Block pulls'));
+  assertEqual(progressOf(plan), ['3/3 done', '0/3 open']);
   logSet('Block pulls');
-  assertEqual(statusesOf(plan), ['open', 'partial']);
   logSet('Block pulls');
+  assertEqual(progressOf(plan), ['3/3 done', '2/3 partial']);
   logSet('Block pulls');
-  assertEqual(statusesOf(plan), ['open', 'done'], 'an extra set does not reach the warm-up');
-  assertEqual(statusesOf('# Gym\n## Warm-up\n- Block pulls: 2 sets of 10 s'), ['done'], 'planned only as a warm-up');
+  assertEqual(progressOf(plan), ['3/3 done', '3/3 done']);
 });
 
-test('an exercise planned twice fills the first line before the next', () => {
-  const plan = '# Gym\n## Main\n- Ring rows: 2 sets of 5\n## After\n- Ring rows: 2 sets of 15';
+test('a warm-up marked done without logging leaves the sets to the main work', () => {
+  const plan = planTwice('Ring rows');
+  planMarks.add({ day: '2025-03-10', training: 'Gym', phase: 'Warm-up', item: 'Ring rows', status: 'done', timestamp: new Date(2025, 2, 10, 8).toISOString() });
   logSet('Ring rows');
-  logSet('Ring rows');
-  assertEqual(statusesOf(plan), ['done', 'open']);
-  logSet('Ring rows');
-  assertEqual(statusesOf(plan), ['done', 'partial']);
+  assertEqual(progressOf(plan), ['0/3 done', '1/3 partial']);
+});
+
+test('a warm-up cut short and marked done keeps the sets logged before', () => {
+  const plan = planTwice('Bar hangs');
+  logSet('Bar hangs');
+  tapFirst(plan);
+  assertEqual(progressOf(plan), ['1/3 done', '0/3 open']);
+});
+
+test('a skipped line passes its sets on', () => {
+  const plan = planTwice('Towel hangs');
+  [1, 2, 3].forEach(() => logSet('Towel hangs'));
+  tapFirst(plan);
+  assertEqual(progressOf(plan), ['0/3 skipped', '3/3 done']);
 });
 
 test('tapping a mark goes from done to skipped and back to open', () => {
   const plan = '# Home\n## After\n- Splits, hamstrings';
+  const before = planMarks.getEntries().length;
   const tap = () => markNext(markOf(plan, 'Splits, hamstrings'));
   const seen = [1, 2, 3].map(() => {
     tap();
     return statusOf(plan, 'Splits, hamstrings');
   });
   assertEqual(seen, ['done', 'skipped', 'open']);
-  assertEqual(planMarks.getEntries().length, 0, 'nothing left behind');
+  assertEqual(planMarks.getEntries().length, before, 'nothing left behind');
 });
 
 test('a mark belongs to its training and phase, and outlives a changed dose', () => {
