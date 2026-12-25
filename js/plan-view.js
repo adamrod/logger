@@ -1,48 +1,53 @@
 import { escapeHtml } from './format.js';
-import { ADD_ICON, CHECK_ICON, CHEVRON_ICON } from './icons.js';
+import { ADD_ICON, CHECK_ICON, CHEVRON_ICON, SKIP_ICON } from './icons.js';
 import { doseOf } from './plan.js';
 
-const MARKS = {
-  done: { icon: CHECK_ICON, hint: ', done' },
-  add: { icon: ADD_ICON, hint: ', add to Sets' },
-  open: { icon: CHEVRON_ICON, hint: '' },
-};
+const MARK_ICONS = { done: CHECK_ICON, skipped: SKIP_ICON };
 
-export function dayHtml(sessions, { open = sessions.map((_, index) => index), isDone = () => false } = {}) {
+export function dayHtml(sessions, { open = sessions.map((_, index) => index) } = {}) {
   if (!sessions.length) return '<p class="empty">Nothing planned</p>';
   const canCollapse = sessions.length > 1;
-  return sessions.map((session, index) => sessionHtml(session, index, {
-    isOpen: !canCollapse || open.includes(index), canCollapse, isDone,
-  })).join('');
+  return sessions.map((session, index) => sessionHtml(session, index, { isOpen: !canCollapse || open.includes(index), canCollapse })).join('');
 }
 
-function sessionHtml({ name, details, lines }, index, { isOpen, canCollapse, isDone }) {
+function sessionHtml({ name, details, lines }, index, { isOpen, canCollapse }) {
   const title = `<span>${escapeHtml(name)}</span>${details ? `<span class="plan-details">${escapeHtml(details)}</span>` : ''}`;
   const isToggle = canCollapse && name && lines.length;
   const head = isToggle
     ? `<button type="button" class="plan-session-name" data-action="session" data-index="${index}" aria-expanded="${isOpen}">${title}${CHEVRON_ICON}</button>`
     : `<span class="plan-session-name">${title}</span>`;
   const body = (isOpen || !name) && lines.length
-    ? `<div class="plan-session-body">${lines.map((line) => lineHtml(line, isDone)).join('')}</div>`
+    ? `<div class="plan-session-body">${lines.map(lineHtml).join('')}</div>`
     : '';
   return `<section class="plan-session">${name ? `<h3>${head}</h3>` : ''}${body}</section>`;
 }
 
-function lineHtml(line, isDone) {
+function lineHtml(line) {
   if (line.kind === 'phase') return `<h4 class="label plan-phase">${escapeHtml(line.text)}</h4>`;
   if (line.kind === 'text') return `<p class="plan-note">${escapeHtml(line.text)}</p>`;
-  return line.exercise ? plannedHtml(line, isDone(line)) : `<p class="${itemClass(line)}">${itemTextHtml(line)}</p>`;
+  return `<div class="${itemClass(line)}">${line.mark ? markHtml(line.mark) : ''}${line.exercise ? plannedHtml(line) : `<p>${itemTextHtml(line)}</p>`}</div>`;
 }
 
-function plannedHtml(line, isDone) {
-  const { exercise, variant, isNew } = line;
-  const { icon, hint } = MARKS[(isDone && 'done') || (isNew && 'add') || 'open'];
-  return `<button type="button" class="${itemClass(line)} plan-planned${isDone ? ' is-done' : ''}" data-action="log-planned"
-    data-exercise="${escapeHtml(exercise)}" data-variant="${escapeHtml(variant)}" data-dose="${escapeHtml(doseOf(line))}">
-    <span>${itemTextHtml(line)}<span class="visually-hidden">${hint}</span></span>${icon}
+function markHtml({ day, training, phase, item, status, logged, planned }) {
+  const progress = `${logged}/${planned}`;
+  const state = status === 'partial' ? `${progress} sets` : status;
+  return `<button type="button" class="plan-mark is-${status}" data-action="mark" data-day="${day}" data-training="${escapeHtml(training)}"
+    data-phase="${escapeHtml(phase)}" data-item="${escapeHtml(item)}" data-status="${status}" aria-label="${escapeHtml(item)}: ${state}">
+    <span class="plan-mark-box">${status === 'partial' ? progress : MARK_ICONS[status] ?? ''}</span>
   </button>`;
 }
 
-const itemClass = ({ isNested }) => `plan-item${isNested ? ' is-nested' : ''}`;
+function plannedHtml(line) {
+  const { exercise, variant, isNew } = line;
+  return `<button type="button" class="plan-planned" data-action="log-planned"
+    data-exercise="${escapeHtml(exercise)}" data-variant="${escapeHtml(variant)}" data-dose="${escapeHtml(doseOf(line))}">
+    <span>${itemTextHtml(line)}${isNew ? '<span class="visually-hidden">, add to Sets</span>' : ''}</span>${isNew ? ADD_ICON : CHEVRON_ICON}
+  </button>`;
+}
+
+function itemClass({ isNested, isIndented, mark }) {
+  const isSettled = mark?.status === 'done' || mark?.status === 'skipped';
+  return ['plan-item', isNested && 'is-nested', isIndented && 'is-indented', isSettled && 'is-settled'].filter(Boolean).join(' ');
+}
 
 const itemTextHtml = ({ what, text }) => (what ? `${escapeHtml(what)} <span class="plan-dose">${escapeHtml(text)}</span>` : escapeHtml(text));

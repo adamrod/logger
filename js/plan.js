@@ -5,6 +5,7 @@ const PHASE = /^##\s+(.*)$/;
 const ITEM = /^(\s*)[-*]\s+(.*)$/;
 const PLANNED_SET = /(\d+)( s)? × (\d+(?:\.\d+)?) kg/;
 const PLANNED_COUNT = /\bsets? of (?:\d+–)?(\d+)\b(?! min)( s\b)?/;
+const PLANNED_SETS = /(\d+)(?:–\d+)? sets? of\b/;
 const SIDE = /^(left|right)$/i;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
@@ -71,6 +72,8 @@ export function plannedSet(dose) {
 
 const plannedCount = ([, count, isTimed]) => ({ [isTimed ? 'seconds' : 'reps']: Number(count) });
 
+export const plannedSets = (dose) => Number(dose.match(PLANNED_SETS)?.[1] ?? 0);
+
 export const doseOf = ({ what, text }) => (what ? text : '');
 
 export function plannedFor(sessions, exercise, variant) {
@@ -108,6 +111,7 @@ function linkLines(lines, exercises, variantsOf) {
     const above = line.isNested ? parent : null;
     const link = variantLink(line, above, variantsOf) || exerciseLink(line, exercises, variantsOf) || newLink(line, above, exercises);
     const linked = { ...line, ...link };
+    if (linked.exercise) linked.sets = plannedSets(doseOf(line)) || (above?.exercise === linked.exercise && above.sets) || 1;
     if (!line.isNested) parent = linked;
     return linked;
   });

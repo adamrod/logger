@@ -1,8 +1,9 @@
 import { onChange } from '../js/events.js';
 import { formatIsoDate, parseDateValue } from '../js/format.js';
-import { enterPlan, initPlan, renderPlan } from '../js/plan-screen.js';
+import { enterPlan, initPlan, renderPlan, revealMarks } from '../js/plan-screen.js';
 import { addDays, addWeeks, dayPath, weekStart } from '../js/plan.js';
 import { sets } from '../js/store.js';
+import { nextUndo } from '../js/undo.js';
 import { assertEqual, test } from './harness.js';
 import { element, handleFetch } from './setup.js';
 
@@ -219,16 +220,78 @@ test('typing while a save is under way is kept and saved next', async () => {
   assertEqual(syncText(), 'Synced');
 });
 
-test('an edit rejected because the day changed elsewhere gives way to the newer plan', async () => {
+async function editDayChangedElsewhere(mine, theirs) {
   openPlan();
-  files[dayPath(today)] = '# Newer';
+  await pick(today);
+  files[dayPath(today)] = theirs;
   rejectWrites = true;
   await toggleEditing();
-  type('# Mine');
+  type(mine);
   await toggleEditing();
   rejectWrites = false;
-  assertEqual(shown().includes('Newer'), true, 'newer shown');
-  assertEqual(syncText(), 'Changed elsewhere');
+}
+
+async function keepVersion(version) {
+  click('plan-conflict', { action: 'version', version });
+  click('plan-conflict', { action: 'keep-version' });
+  await settle();
+}
+
+test('a day changed here and elsewhere keeps both versions until one is chosen', async () => {
+  await editDayChangedElsewhere('# Mine', '# Newer');
+  assertEqual([element('plan-conflict').hidden, element('plan-edit').hidden, syncText()], [false, true, 'Changed elsewhere'], 'choice offered');
+  assertEqual(shown().includes('Mine'), true, 'own edit shown');
+  click('plan-conflict', { action: 'version', version: 'theirs' });
+  assertEqual(shown().includes('Newer'), true, 'other version shown');
+  requests.length = 0;
+  await enterPlan();
+  assertEqual([writes().length, files[dayPath(today)]], [0, '# Newer'], 'nothing overwritten meanwhile');
+  assertEqual(element('plan-conflict').hidden, false, 'still waiting for the choice');
+  await keepVersion('mine');
+  assertEqual([files[dayPath(today)], element('plan-conflict').hidden, syncText()], ['# Mine', true, 'Synced'], 'own edit saved');
+});
+
+test('choosing the other version drops the own edit', async () => {
+  await editDayChangedElsewhere('# Mine again', '# Coach');
+  await keepVersion('theirs');
+  assertEqual([files[dayPath(today)], shown().includes('Coach'), syncText()], ['# Coach', true, 'Synced']);
+});
+
+test('the same change made here and elsewhere needs no choice', async () => {
+  await editDayChangedElsewhere('# Same', '# Same');
+  assertEqual([element('plan-conflict').hidden, syncText()], [true, 'Synced']);
+});
+
+test('the sync status leads to the day waiting for a choice', async () => {
+  await editDayChangedElsewhere('# Mine', '# Theirs');
+  await pick(otherDay);
+  assertEqual(element('plan-conflict').hidden, true, 'other days are not asked about');
+  element('plan-sync').dispatch('click', {});
+  await settle();
+  assertEqual([element('plan-date').value, element('plan-conflict').hidden], [formatIsoDate(today), false]);
+  await keepVersion('theirs');
+});
+
+test('undoing a mark shows the day it was made on', async () => {
+  openPlan();
+  files[dayPath(today)] = '# Rest\n- Splits';
+  await enterPlan();
+  await pick(today);
+  click('plan-sessions', { action: 'mark', day: formatIsoDate(today), training: 'Rest', phase: '', item: 'Splits', status: 'open' });
+  assertEqual(shown().includes('Splits: done'), true, 'marked');
+  await pick(addDays(today, -1));
+  revealMarks(nextUndo());
+  await settle();
+  assertEqual([element('plan-date').value, shown().includes('Splits: open')], [formatIsoDate(today), true]);
+});
+
+test('days ahead cannot be marked yet', async () => {
+  openPlan();
+  files[dayPath(addDays(today, 1))] = '# Rest\n- Splits';
+  await pick(addDays(today, 1));
+  await enterPlan();
+  assertEqual([shown().includes('Splits'), shown().includes('plan-mark')], [true, false]);
+  await pick(today);
 });
 
 test('an edit rejected while the day itself is unchanged is kept and saved next time', async () => {

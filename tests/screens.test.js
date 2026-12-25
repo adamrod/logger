@@ -3,8 +3,6 @@ import { initBodyWeight, renderBodyWeight } from '../js/body-weight-screen.js';
 import { enterDay, initDay, renderDay } from '../js/day-screen.js';
 import { onChange } from '../js/events.js';
 import { allExercises, allVariants, noteOf } from '../js/exercises.js';
-import { parseDay } from '../js/plan.js';
-import { linkPlan, loggedTodayIn } from '../js/plan-links.js';
 import { formatIsoDate, roundValue } from '../js/format.js';
 import { currentExercise, currentVariant, initLog, logPlanned, renderLog, revealSets } from '../js/log-screen.js';
 import { bodyWeightGoals, bodyWeights, sets } from '../js/store.js';
@@ -143,17 +141,6 @@ test('logging a planned exercise not yet in Sets adds it with its variant, and o
   assertEqual(element('unit-seconds').getAttribute('aria-pressed'), 'true', 'as a hold');
   nextUndo().apply();
   assertEqual([allExercises().includes('Front lever'), allVariants('Front lever')], [false, []]);
-});
-
-test('a planned exercise is done once logged today, and one split into variants once each of them is', () => {
-  sets.add({ exercise: 'Finger rolls', variant: 'Right', reps: 8, weight: 30, timestamp: '2020-01-01T10:00:00.000Z' });
-  sets.add({ exercise: 'Finger rolls', variant: 'Left', reps: 8, weight: 30 });
-  const sessions = linkPlan(parseDay('# Gym\n- Finger rolls: rest 2 min\n  - Left: 3 sets of 8\n  - Right: 3 sets of 8\n- Zercher squat, Wide: rest 2 min'));
-  const isDone = loggedTodayIn(sessions);
-  const doneOf = () => sessions[0].lines.map((line) => line.exercise && isDone(line)).join();
-  assertEqual(doneOf(), 'false,true,false,');
-  sets.add({ exercise: 'Finger rolls', variant: 'Right', reps: 8, weight: 30 });
-  assertEqual(doneOf(), 'true,true,true,');
 });
 
 test('step buttons move reps and weight by one without going below zero', () => {

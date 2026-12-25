@@ -21,6 +21,7 @@ import './competition.test.js';
 import './competition-screen.test.js';
 import './keep-awake.test.js';
 import './plan.test.js';
+import './plan-marks.test.js';
 import './plan-screen.test.js';
 import './highlight.test.js';
 import './app-version.test.js';

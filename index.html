@@ -719,6 +719,16 @@
           <button type="button" class="btn-text plan-edit" id="plan-edit">Edit</button>
         </div>
       </div>
+      <section class="plan-conflict" id="plan-conflict" aria-label="Changed elsewhere" hidden>
+        <p>This day was changed in two places. Which one do you want to keep?</p>
+        <div class="plan-conflict-actions">
+          <div class="toggles" id="plan-versions" role="group" aria-label="Version">
+            <button type="button" class="btn-text toggle" data-action="version" data-version="mine">My edit</button>
+            <button type="button" class="btn-text toggle" data-action="version" data-version="theirs">Other version</button>
+          </div>
+          <button type="button" class="chip" data-action="keep-version">Keep this</button>
+        </div>
+      </section>
       <div class="plan-sessions" id="plan-sessions"></div>
       <div class="plan-editor" id="plan-editor" hidden>
         <textarea class="plan-text" id="plan-text" aria-label="Day plan" spellcheck="false" autocapitalize="sentences"

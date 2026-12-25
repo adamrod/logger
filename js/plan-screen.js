@@ -1,15 +1,19 @@
+import { markPressed } from './chart-controls.js';
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
 import { highlight } from './highlight.js';
 import { addDays, addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
-import { linkPlan, loggedTodayIn } from './plan-links.js';
+import { linkPlan } from './plan-links.js';
+import { markNext, trackDay } from './plan-marks.js';
 import { dayHtml } from './plan-view.js';
 import { getSettings, isSyncConfigured } from './settings.js';
+import { planMarks } from './store.js';
 
 const STORAGE_KEY = 'logger.plan-days';
 const PLACE_KEY = 'logger.plan-place';
-const EMPTY_PLAN = { text: '', draft: null };
+const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
+const EMPTY_PLAN = { text: '', draft: null, isConflicted: false };
 const SWIPE_SETTLE_MS = 100;
 const DAY_SWIPE_PX = 50;
 
@@ -21,6 +25,8 @@ const dayTitleEl = document.getElementById('plan-day-title');
 const todayButton = document.getElementById('plan-today');
 const editButton = document.getElementById('plan-edit');
 const cancelButton = document.getElementById('plan-cancel');
+const conflictEl = document.getElementById('plan-conflict');
+const versionsEl = document.getElementById('plan-versions');
 const sessionsEl = document.getElementById('plan-sessions');
 const editorEl = document.getElementById('plan-editor');
 const textInput = document.getElementById('plan-text');
@@ -42,10 +48,15 @@ let problem = null;
 let swipeTimer = null;
 let touchStart = null;
 let shownHtml = '';
+let shownVersion = 'mine';
 
 const planAt = (path) => ({ ...EMPTY_PLAN, ...plans[path] });
 const latestText = ({ text, draft }) => draft ?? text;
-const selectedText = () => latestText(planAt(dayPath(selected)));
+const selectedPlan = () => planAt(dayPath(selected));
+const selectedText = () => latestText(selectedPlan());
+const isChoosing = () => selectedPlan().isConflicted && !isEditing;
+const shownText = () => (isChoosing() && shownVersion === 'theirs' ? selectedPlan().text : selectedText());
+const conflictedPath = () => Object.keys(plans).find((path) => plans[path].isConflicted);
 const openIndexes = (sessions) => openSessions ?? sessions.map((_, index) => index);
 const hasDrafts = () => Object.values(plans).some(({ draft }) => draft !== null);
 const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTime();
@@ -54,7 +65,7 @@ const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
 export function initPlan(onLogPlanned) {
   textInput.addEventListener('input', () => setDraft(textInput.value));
   textInput.addEventListener('change', syncPlan);
-  syncEl.addEventListener('click', syncPlan);
+  syncEl.addEventListener('click', () => (conflictedPath() ? showConflict() : syncPlan()));
   todayButton.addEventListener('click', () => showDay(new Date()));
   editButton.addEventListener('click', () => (isEditing ? showDay(selected) : startEditing()));
   cancelButton.addEventListener('click', cancelEditing);
@@ -64,7 +75,10 @@ export function initPlan(onLogPlanned) {
   stripEl.addEventListener('scroll', waitForSwipeToSettle, { passive: true });
   sessionsEl.addEventListener('touchstart', startTouch, { passive: true });
   sessionsEl.addEventListener('touchend', stepDayOnSwipe, { passive: true });
-  onAction([sessionsEl], { session: ({ index }) => toggleSession(Number(index)), 'log-planned': onLogPlanned });
+  onAction([sessionsEl], {
+    session: ({ index }) => toggleSession(Number(index)), 'log-planned': onLogPlanned, mark: markNext,
+  });
+  onAction([conflictEl], { version: ({ version }) => showVersion(version), 'keep-version': keepShownVersion });
   document.addEventListener('visibilitychange', refreshOnReturn);
   window.addEventListener('online', syncPlan);
 }
@@ -84,19 +98,24 @@ export function renderPlan() {
   renderStrip();
   dayTitleEl.textContent = formatLongDay(selected);
   todayButton.hidden = isEditing || (isToday(selected) && isSelectedWeekShown());
+  editButton.hidden = isChoosing();
   editButton.textContent = isEditing ? 'Done' : 'Edit';
   editButton.classList.toggle('is-editing', isEditing);
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
-  const sessions = linkPlan(parseDay(selectedText()));
-  showSessions(dayHtml(sessions, { open: openIndexes(sessions), isDone: isToday(selected) ? loggedTodayIn(sessions) : () => false }));
+  conflictEl.hidden = !isChoosing();
+  markPressed(versionsEl, 'version', shownVersion);
+  const sessions = linkPlan(parseDay(shownText()));
+  showSessions(dayHtml(isTracked() ? trackDay(sessions, selected) : sessions, { open: openIndexes(sessions) }));
   editorEl.hidden = !isEditing;
   syncEl.hidden = !isSyncConfigured();
   syncEl.classList.toggle('is-synced', isSynced);
-  syncEl.classList.toggle('is-failed', Boolean(problem));
+  syncEl.classList.toggle('is-failed', Boolean(problem || conflictedPath()));
   syncText.textContent = text;
   syncButton.hidden = !canSync;
 }
+
+const isTracked = () => !isChoosing() && formatIsoDate(selected) <= formatIsoDate(new Date());
 
 function showSessions(html) {
   if (html === shownHtml) return;
@@ -109,6 +128,7 @@ function showDay(date, { isEntering = false, sessions = dayPath(date) === dayPat
   const wasEditing = isEditing;
   openSessions = sessions;
   selected = date;
+  shownVersion = 'mine';
   monday = weekStart(date);
   isEditing = false;
   savePlace();
@@ -122,6 +142,12 @@ function showTodaysExercise(name) {
   line?.scrollIntoView({ block: 'center' });
   if (line) highlight(line);
   return synced;
+}
+
+export function revealMarks(step) {
+  const mark = step.parts.filter(({ target }) => target === planMarks).flatMap(({ from, to }) => [...from, ...to])[0];
+  if (mark) showDay(parseDateValue(mark.day));
+  step.apply();
 }
 
 function refreshOnReturn() {
@@ -166,7 +192,7 @@ function stepDayOnSwipe({ changedTouches: [touch] }) {
 }
 
 function toggleSession(index) {
-  const open = openIndexes(parseDay(selectedText()));
+  const open = openIndexes(parseDay(shownText()));
   openSessions = open.includes(index) ? open.filter((openIndex) => openIndex !== index) : [...open, index];
   savePlace();
   notifyChange();
@@ -185,18 +211,47 @@ function startEditing() {
 }
 
 function cancelEditing() {
-  setDraft(textBeforeEditing);
+  if (selectedPlan().isConflicted) keepTheirs();
+  else setDraft(textBeforeEditing);
   showDay(selected);
 }
 
 function setDraft(text) {
   const path = dayPath(selected);
   const plan = planAt(path);
-  keep(path, { ...plan, draft: text === plan.text ? null : text });
+  keep(path, withDraft(plan, text));
+}
+
+function withDraft(plan, text) {
+  return text === plan.text ? { ...plan, draft: null, isConflicted: false } : { ...plan, draft: text };
+}
+
+function showConflict() {
+  const [day] = conflictedPath().match(ISO_DATE);
+  showDay(parseDateValue(day));
+}
+
+function showVersion(version) {
+  shownVersion = version;
+  openSessions = null;
+  notifyChange();
+}
+
+function keepShownVersion() {
+  if (shownVersion === 'theirs') keepTheirs();
+  else keep(dayPath(selected), { ...selectedPlan(), isConflicted: false });
+  shownVersion = 'mine';
+  return syncPlan();
+}
+
+function keepTheirs() {
+  const { text } = selectedPlan();
+  setDraft(text);
 }
 
 function currentStatus() {
   if (syncing) return { text: 'Syncing…' };
+  if (conflictedPath()) return { text: 'Changed elsewhere' };
   if (problem) return { text: problem, canSync: true };
   if (hasDrafts()) return { text: 'Not synced', canSync: true };
   return { text: 'Synced', isSynced: true };
@@ -225,28 +280,30 @@ function pathsToSync() {
 }
 
 async function syncDay(path) {
-  const { draft, sha } = planAt(path);
-  if (draft === null) return load(path);
+  const { draft, sha, isConflicted } = planAt(path);
+  if (draft === null || isConflicted) return load(path);
   try {
     const response = await writeFile(getSettings(), path, draft, sha);
-    const latest = latestText(planAt(path));
-    keep(path, { text: draft, sha: response.content.sha, draft: latest === draft ? null : latest });
+    keep(path, withDraft({ ...EMPTY_PLAN, text: draft, sha: response.content.sha }, latestText(planAt(path))));
   } catch (error) {
     if (!isConflict(error)) throw error;
     const file = await readFile(getSettings(), path);
     if (file?.sha === sha) throw error;
-    keep(path, planIn(file));
-    problem = 'Changed elsewhere';
+    keepBoth(path, file);
   }
 }
 
 async function load(path) {
   const file = await readFile(getSettings(), path);
-  if (planAt(path).draft !== null) return;
-  keep(path, planIn(file));
+  const { draft, isConflicted } = planAt(path);
+  if (draft === null || isConflicted) keepBoth(path, file);
 }
 
-const planIn = (file) => ({ text: file?.text ?? '', sha: file?.sha, draft: null });
+function keepBoth(path, file) {
+  const theirs = { ...EMPTY_PLAN, text: file?.text ?? '', sha: file?.sha };
+  const { draft } = planAt(path);
+  keep(path, draft === null ? theirs : withDraft({ ...theirs, isConflicted: true }, draft));
+}
 
 function keep(path, plan) {
   plans = { ...plans, [path]: plan };

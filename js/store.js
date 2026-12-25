@@ -66,7 +66,14 @@ export const competitionAttempts = createEntryLog({
   keys: { entries: 'logger.v2.competition-attempts.csv', sync: 'logger.v2.competition-attempts-sync' },
 });
 
-export const entryLogs = [sets, bodyWeights, bodyWeightGoals, notes, climbs, gyms, competitions, competitionAttempts];
+export const planMarks = createEntryLog({
+  file: 'plan-marks.csv',
+  columns: ['timestamp', 'day', 'training', 'phase', 'item', 'status'],
+  numbers: [],
+  keys: { entries: 'logger.v2.plan-marks.csv', sync: 'logger.v2.plan-marks-sync' },
+});
+
+export const entryLogs = [sets, bodyWeights, bodyWeightGoals, notes, climbs, gyms, competitions, competitionAttempts, planMarks];
 
 const exerciseList = createUndoableValue(KEYS.exercises, EMPTY_LIST);
 const variantLists = createUndoableValue(KEYS.variants, {});

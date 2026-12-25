@@ -1,4 +1,4 @@
-import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedFor, plannedSet, weekDays, weekStart } from '../js/plan.js';
+import { addWeeks, dayPath, formatWeek, linkDay, parseDay, plannedFor, plannedSet, plannedSets, weekDays, weekStart } from '../js/plan.js';
 import { assertEqual, test } from './harness.js';
 
 const DAY = `# Climb, Murall, 2 h
@@ -125,6 +125,15 @@ test('planned reps are read without a weight too, the top of a range, but not mi
   assertEqual(plannedSet('1 set of 10–12, rest 90 s'), { reps: 12 });
   assertEqual(plannedSet('2 sets of 15 min'), null);
   assertEqual(plannedSet('half crimp, rest 3 min'), null);
+});
+
+test('the number of planned sets is read from the dose, the low end of a range', () => {
+  assertEqual(['3 sets of 5 × 80 kg', '1 set of 5', '3–4 sets of 10 s', 'set 1 of 3 × 42.5 kg', 'rest 3 min'].map(plannedSets), [3, 1, 3, 0, 0]);
+});
+
+test('a variant without its own dose is planned for the sets of the line above', () => {
+  const [{ lines }] = linked('# Gym\n- Edge lifting 25 mm: 3 sets of 3\n  - Left\n  - Right: 2 sets of 3\n- Pull ups');
+  assertEqual(lines.map(({ sets }) => sets), [3, 3, 2, 1]);
 });
 
 test('a planned hold is read in seconds, with its weight when it has one', () => {

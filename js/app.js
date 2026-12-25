@@ -13,7 +13,7 @@ import { onChange } from './events.js';
 import { forgetLoggedNames } from './exercises.js';
 import { initKeepAwake } from './keep-awake.js';
 import { currentExercise, initLog, logPlanned, renderLog, revealSets } from './log-screen.js';
-import { enterPlan, initPlan, renderPlan, syncPlan } from './plan-screen.js';
+import { enterPlan, initPlan, renderPlan, revealMarks, syncPlan } from './plan-screen.js';
 import { initSettings, renderSettings } from './settings-screen.js';
 import { initAutoSync } from './sync.js';
 import { initSyncStatus, renderSyncStatus } from './sync-status.js';
@@ -54,7 +54,7 @@ const PARENT_TABS = {
   'climb-analysis': 'climb',
   competition: 'climb',
 };
-const REVEALERS = { log: revealSets, climb: revealClimbs, competition: revealCompetition, 'body-weight': revealWeights };
+const REVEALERS = { plan: revealMarks, log: revealSets, climb: revealClimbs, competition: revealCompetition, 'body-weight': revealWeights };
 
 let current = null;
 let enteredHash = null;
