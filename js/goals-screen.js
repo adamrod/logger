@@ -1,19 +1,19 @@
-import { sectionHtml, statTilesHtml } from './climb-report.js';
+import { parseCsv } from './csv.js';
 import { notifyChange } from './events.js';
-import { escapeHtml, formatDate, formatDelta } from './format.js';
-import { describeGoal, groupGoals, strengthTests } from './goals.js';
-import { createRepoTable } from './repo-table.js';
-import { isSyncConfigured } from './settings.js';
+import { escapeHtml } from './format.js';
+import { readFile } from './github.js';
+import { describeGoal, groupGoals } from './goals.js';
+import { getSettings, isSyncConfigured } from './settings.js';
 import { climbs, sets } from './store.js';
+
+const GOALS_FILE = 'data/goals.csv';
+const STORAGE_KEY = 'logger.goals.csv';
 
 const screenEl = document.getElementById('screen-goals');
 const statusEl = document.getElementById('goals-status');
 const emptyEl = document.getElementById('goals-empty');
-const testsEl = document.getElementById('goals-tests');
 
-const goals = createRepoTable({ path: 'data/goals.csv', key: 'logger.goals.csv' });
-const tindeq = createRepoTable({ path: 'data/tindeq.csv', numbers: ['weight'], key: 'logger.tindeq.csv' });
-
+let goals = parseCsv(localStorage.getItem(STORAGE_KEY) ?? '');
 let isLoading = false;
 let problem = '';
 
@@ -26,20 +26,25 @@ export async function enterGoals() {
   if (!isSyncConfigured() || isLoading) return;
   isLoading = true;
   notifyChange();
-  const loads = await Promise.allSettled([goals.load(), tindeq.load()]);
+  problem = await loadGoals().then(() => '', problemText);
   isLoading = false;
-  problem = loads.some(({ status }) => status === 'rejected') ? problemText() : '';
   notifyChange();
 }
 
+async function loadGoals() {
+  const file = await readFile(getSettings(), GOALS_FILE);
+  if (!file) return;
+  localStorage.setItem(STORAGE_KEY, file.text);
+  goals = parseCsv(file.text);
+}
+
 export function renderGoals() {
-  const groups = groupGoals(goals.getRows());
+  const groups = groupGoals(goals);
   const logs = { sets: sets.getEntries(), climbs: climbs.getEntries() };
   statusEl.textContent = problem;
   emptyEl.hidden = groups.some((group) => group.goals.length);
   emptyEl.textContent = emptyText();
   groups.forEach((group) => renderGroup(group, logs));
-  testsEl.innerHTML = strengthTests(tindeq.getRows()).map(testHtml).join('');
 }
 
 function refreshIfShown() {
@@ -66,19 +71,17 @@ const isTracked = ({ share }) => share !== undefined;
 const trackedFirst = (a, b) => isTracked(b) - isTracked(a);
 
 function goalHtml(goal) {
-  const { title, value, share, detail, note = '' } = goal;
-  const bar = isTracked(goal) ? `<div class="tag-track"><span class="tag-fill" style="width: ${Math.min(100, Math.round(share * 100))}%"></span></div>` : '';
+  const { title, target, value = '' } = goal;
   return `
     <li class="goal">
-      <div class="goal-row"><span class="goal-title">${escapeHtml(title)}</span><span class="${isTracked(goal) ? 'goal-value' : 'goal-date'}">${escapeHtml(value)}</span></div>
-      ${bar}
-      ${detail ? `<div class="goal-row goal-detail"><span>${escapeHtml(detail)}</span><span>${escapeHtml(note)}</span></div>` : ''}
+      <div class="goal-row">
+        <span>${escapeHtml(title)}${target ? ` <span class="goal-target">${escapeHtml(target)}</span>` : ''}</span>
+        <span class="${isTracked(goal) ? 'goal-value' : 'goal-date'}">${escapeHtml(value)}</span>
+      </div>
+      ${isTracked(goal) ? progressHtml(goal) : ''}
     </li>`;
 }
 
-function testHtml({ name, firstDate, lastDate, hands }) {
-  const hasChange = hands.some(({ change }) => change !== null);
-  const tiles = statTilesHtml(hands.map(({ hand, weight, change }) => [hand, `${weight} kg`, change === null ? '' : formatDelta(change)]));
-  const dates = [formatDate(lastDate), hasChange && `change since ${formatDate(firstDate)}`].filter(Boolean).join(', ');
-  return sectionHtml(`Tindeq · ${name}`, `${tiles}<p class="chart-meta goal-dates">${dates}</p>`);
-}
+const progressHtml = ({ share, best, last = '' }) => `
+  <div class="tag-track"><span class="tag-fill" style="width: ${Math.min(100, Math.round(share * 100))}%"></span></div>
+  <div class="goal-row goal-detail"><span>${escapeHtml(best)}</span><span>${escapeHtml(last)}</span></div>`;

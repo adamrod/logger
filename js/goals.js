@@ -1,5 +1,5 @@
 import { isSend, tagsOf } from './climbing.js';
-import { byTimestamp, entryDate } from './entry-log.js';
+import { entryDate } from './entry-log.js';
 import { dayKey, formatDate, formatShortDay, parseDateValue, roundValue } from './format.js';
 import { variantOf } from './set-history.js';
 
@@ -37,7 +37,7 @@ export function describeGoal(goal, logs) {
   return progress ?? {
     title: capitalize(goal.goal),
     value: doneDate && formatDate(parseDateValue(doneDate)),
-    detail: goal.criteria ?? '',
+    target: goal.criteria ?? '',
   };
 }
 
@@ -51,8 +51,8 @@ function edgeLiftProgress(goal, { sets }) {
     title: `Edge lift ${size} mm per hand`,
     value: `${roundValue(best.weaker)} / ${target} kg`,
     share: best.weaker / target,
-    detail: `best on ${formatDate(best.date)}`,
-    note: best.weaker > latest.weaker ? `last ${roundValue(latest.weaker)} kg on ${formatShortDay(latest.date)}` : '',
+    best: `best on ${formatDate(best.date)}`,
+    last: best.weaker > latest.weaker ? `last ${roundValue(latest.weaker)} kg on ${formatShortDay(latest.date)}` : '',
   };
 }
 
@@ -76,7 +76,7 @@ function kilterProgress(goal, { climbs }) {
     title: `Kilter V${target}${isSteeper ? ', steeper than' : ' at'} ${angle}°`,
     value: `V${best} / V${target}`,
     share: best / target,
-    detail: `best at ${anglesText(sends.filter(({ grade }) => grade === best))}`,
+    best: `best at ${anglesText(sends.filter(({ grade }) => grade === best))}`,
   };
 }
 
@@ -85,18 +85,4 @@ const angleOf = (climb) => Number.parseInt(tagsOf(climb).find((tag) => ANGLE_TAG
 function anglesText(sends) {
   const angles = [...new Set(sends.map(({ angle }) => angle))].sort((a, b) => a - b);
   return LIST.format(angles.map((angle) => `${angle}°`));
-}
-
-export function strengthTests(rows) {
-  const byTest = Map.groupBy(rows.toSorted(byTimestamp), ({ test }) => test);
-  return [...byTest].map(([name, results]) => ({
-    name,
-    firstDate: entryDate(results[0]),
-    lastDate: entryDate(results.at(-1)),
-    hands: [...Map.groupBy(results, ({ hand }) => hand)].map(([hand, pulls]) => ({
-      hand,
-      weight: pulls.at(-1).weight,
-      change: pulls.length > 1 ? pulls.at(-1).weight - pulls[0].weight : null,
-    })),
-  }));
 }

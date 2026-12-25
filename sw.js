@@ -1,4 +1,4 @@
-const VERSION = 178;
+const VERSION = 179;
 const CACHE = `logger-v${VERSION}`;
 const SERVER_CLOCK_SPREAD_MS = 20_000;
 const APP_SHELL = [
@@ -65,7 +65,6 @@ const APP_SHELL = [
   'js/plan-view.js',
   'js/set-count.js',
   'js/set-history.js',
-  'js/repo-table.js',
   'js/rpe.js',
   'js/settings-screen.js',
   'js/settings.js',
