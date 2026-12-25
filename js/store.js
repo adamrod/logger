@@ -73,7 +73,15 @@ export const planMarks = createEntryLog({
   keys: { entries: 'logger.v2.plan-marks.csv', sync: 'logger.v2.plan-marks-sync' },
 });
 
-export const entryLogs = [sets, bodyWeights, bodyWeightGoals, notes, climbs, gyms, competitions, competitionAttempts, planMarks];
+export const goals = createEntryLog({
+  file: 'goals.csv',
+  columns: ['timestamp', 'goal', 'criteria', 'status', 'done date'],
+  numbers: [],
+  keys: { entries: 'logger.v2.goals.csv', sync: 'logger.v2.goals-sync' },
+  fillsTimestamps: true,
+});
+
+export const entryLogs = [sets, bodyWeights, bodyWeightGoals, notes, climbs, gyms, competitions, competitionAttempts, planMarks, goals];
 
 const exerciseList = createUndoableValue(KEYS.exercises, EMPTY_LIST);
 const variantLists = createUndoableValue(KEYS.variants, {});

@@ -11,7 +11,7 @@ import { enterDayCalendar, initDayCalendar, renderDayCalendar } from './day-cale
 import { enterDay, initDay, renderDay } from './day-screen.js';
 import { onChange } from './events.js';
 import { forgetLoggedNames } from './exercises.js';
-import { enterGoals, initGoals, renderGoals } from './goals-screen.js';
+import { initGoals, renderGoals, revealGoals } from './goals-screen.js';
 import { initKeepAwake } from './keep-awake.js';
 import { currentExercise, initLog, logPlanned, renderLog, revealSets } from './log-screen.js';
 import { enterPlan, initPlan, renderPlan, revealMarks, syncPlan } from './plan-screen.js';
@@ -38,7 +38,6 @@ const RENDERERS = {
 };
 const ENTER_HANDLERS = {
   plan: enterPlan,
-  goals: enterGoals,
   analysis: enterAnalysis,
   day: enterDay,
   calendar: enterDayCalendar,
@@ -58,7 +57,9 @@ const PARENT_TABS = {
   'climb-analysis': 'climb',
   competition: 'climb',
 };
-const REVEALERS = { plan: revealMarks, log: revealSets, climb: revealClimbs, competition: revealCompetition, 'body-weight': revealWeights };
+const REVEALERS = {
+  plan: revealMarks, goals: revealGoals, log: revealSets, climb: revealClimbs, competition: revealCompetition, 'body-weight': revealWeights,
+};
 
 let current = null;
 let enteredHash = null;

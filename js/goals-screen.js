@@ -1,69 +1,72 @@
-import { parseCsv } from './csv.js';
-import { notifyChange } from './events.js';
+import { onAction } from './events.js';
 import { escapeHtml } from './format.js';
-import { readFile } from './github.js';
-import { describeGoal, groupGoals } from './goals.js';
-import { getSettings, isSyncConfigured } from './settings.js';
-import { climbs, sets } from './store.js';
+import {
+  closeGoalEditor, goalEditorTitle, initGoalEditor, isGoalEditorOpen, openGoalEditor, renderGoalEditor,
+} from './goal-editor.js';
+import { describeGoal, groupGoals, statusOf } from './goals.js';
+import { highlight } from './highlight.js';
+import { climbs, goals, sets } from './store.js';
 
-const GOALS_FILE = 'data/goals.csv';
-const STORAGE_KEY = 'logger.goals.csv';
-
-const screenEl = document.getElementById('screen-goals');
-const statusEl = document.getElementById('goals-status');
+const scrollEl = document.getElementById('goals-scroll');
+const titleEl = document.getElementById('goals-title');
+const addButton = document.getElementById('goals-add');
+const listEl = document.getElementById('goals-list');
 const emptyEl = document.getElementById('goals-empty');
 
-let goals = parseCsv(localStorage.getItem(STORAGE_KEY) ?? '');
-let isLoading = false;
-let problem = '';
+const groupId = (status) => `goals-${status.replace(' ', '-')}`;
 
 export function initGoals() {
-  document.addEventListener('visibilitychange', refreshIfShown);
-  window.addEventListener('online', refreshIfShown);
-}
-
-export async function enterGoals() {
-  if (!isSyncConfigured() || isLoading) return;
-  isLoading = true;
-  notifyChange();
-  problem = await loadGoals().then(() => '', problemText);
-  isLoading = false;
-  notifyChange();
-}
-
-async function loadGoals() {
-  const file = await readFile(getSettings(), GOALS_FILE);
-  if (!file) return;
-  localStorage.setItem(STORAGE_KEY, file.text);
-  goals = parseCsv(file.text);
+  initGoalEditor(showGoal);
+  addButton.addEventListener('click', () => {
+    edit();
+    document.getElementById('goal-name').focus();
+  });
+  onAction([listEl], { edit: ({ id }) => edit(id) });
 }
 
 export function renderGoals() {
-  const groups = groupGoals(goals);
+  const isEditing = isGoalEditorOpen();
+  const groups = groupGoals(goals.getEntries());
   const logs = { sets: sets.getEntries(), climbs: climbs.getEntries() };
-  statusEl.textContent = problem;
+  titleEl.textContent = isEditing ? goalEditorTitle() : 'Goals';
+  addButton.hidden = isEditing;
+  listEl.hidden = isEditing;
   emptyEl.hidden = groups.some((group) => group.goals.length);
-  emptyEl.textContent = emptyText();
   groups.forEach((group) => renderGroup(group, logs));
+  renderGoalEditor();
 }
 
-function refreshIfShown() {
-  if (document.visibilityState === 'visible' && !screenEl.hidden) enterGoals();
+export function revealGoals(step) {
+  closeGoalEditor();
+  step.apply();
+  showGoal(step.parts.flatMap(({ to }) => to).at(-1)?.timestamp);
 }
 
-const problemText = () => (navigator.onLine ? 'Sync failed' : 'Offline');
+function edit(id) {
+  openGoalEditor(id);
+  renderGoals();
+  scrollEl.scrollTop = 0;
+}
 
-function emptyText() {
-  if (!isSyncConfigured()) return 'Set up sync in Settings to see your goals.';
-  if (isLoading) return 'Loading…';
-  return problem ? 'Goals can’t be loaded right now.' : 'No goals yet.';
+function showGoal(id) {
+  renderGoals();
+  const goal = goals.getEntries().find(({ timestamp }) => timestamp === id);
+  if (!goal) return;
+  document.getElementById(groupId(statusOf(goal))).open = true;
+  const row = listEl.querySelector(`[data-id="${id}"]`);
+  row.scrollIntoView({ block: 'nearest' });
+  highlight(row);
 }
 
 function renderGroup({ status, goals: list }, logs) {
-  const id = `goals-${status.replace(' ', '-')}`;
+  const id = groupId(status);
   document.getElementById(id).hidden = !list.length;
   document.getElementById(`${id}-count`).textContent = list.length;
-  document.getElementById(`${id}-list`).innerHTML = list.map((goal) => describeGoal(goal, logs)).sort(trackedFirst).map(goalHtml).join('');
+  document.getElementById(`${id}-list`).innerHTML = list
+    .map((goal) => ({ id: goal.timestamp, ...describeGoal(goal, logs) }))
+    .sort(trackedFirst)
+    .map(goalHtml)
+    .join('');
 }
 
 const isTracked = ({ share }) => share !== undefined;
@@ -71,17 +74,17 @@ const isTracked = ({ share }) => share !== undefined;
 const trackedFirst = (a, b) => isTracked(b) - isTracked(a);
 
 function goalHtml(goal) {
-  const { title, target, value = '' } = goal;
+  const { id, title, target, value } = goal;
   return `
-    <li class="goal">
-      <div class="goal-row">
+    <li><button type="button" class="goal" data-action="edit" data-id="${escapeHtml(id)}">
+      <span class="goal-row">
         <span>${escapeHtml(title)}${target ? ` <span class="goal-target">${escapeHtml(target)}</span>` : ''}</span>
         <span class="${isTracked(goal) ? 'goal-value' : 'goal-date'}">${escapeHtml(value)}</span>
-      </div>
+      </span>
       ${isTracked(goal) ? progressHtml(goal) : ''}
-    </li>`;
+    </button></li>`;
 }
 
 const progressHtml = ({ share, best, last = '' }) => `
-  <div class="tag-track"><span class="tag-fill" style="width: ${Math.min(100, Math.round(share * 100))}%"></span></div>
-  <div class="goal-row goal-detail"><span>${escapeHtml(best)}</span><span>${escapeHtml(last)}</span></div>`;
+  <span class="tag-track"><span class="tag-fill" style="width: ${Math.min(100, Math.round(share * 100))}%"></span></span>
+  <span class="goal-row goal-detail"><span>${escapeHtml(best)}</span><span>${escapeHtml(last)}</span></span>`;

@@ -5,7 +5,7 @@ import { variantOf } from './set-history.js';
 
 const STATUSES = ['started', 'paused', 'not started', 'done'];
 const EDGE_LIFT_GOAL = /^hangboard lift, (\d+) mm (\d+) kg/i;
-const KILTER_GOAL = /^V(\d+) kilterboard, (> )?(\d+) deg$/i;
+const KILTER_GOAL = /^V(\d+) kilterboard, (> ?)?(\d+) ?(?:deg|°)$/i;
 const KILTER_GYM = 'Kilter Board';
 const ANGLE_TAG = /^\d+°$/;
 const V_GRADES = {
@@ -20,7 +20,7 @@ const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const highest = (items, valueOf) => items.reduce((best, item) => (valueOf(item) > valueOf(best) ? item : best));
 
-const statusOf = ({ status }) => (STATUSES.includes(status) ? status : 'not started');
+export const statusOf = ({ status }) => (STATUSES.includes(status) ? status : 'not started');
 
 const doneDateOf = (goal) => goal['done date'] ?? '';
 
@@ -34,10 +34,11 @@ export function groupGoals(rows) {
 export function describeGoal(goal, logs) {
   const progress = goal.status === 'started' ? edgeLiftProgress(goal, logs) ?? kilterProgress(goal, logs) : null;
   const doneDate = doneDateOf(goal);
-  return progress ?? {
+  return {
     title: capitalize(goal.goal),
-    value: doneDate && formatDate(parseDateValue(doneDate)),
     target: goal.criteria ?? '',
+    value: doneDate && formatDate(parseDateValue(doneDate)),
+    ...progress,
   };
 }
 
@@ -48,7 +49,6 @@ function edgeLiftProgress(goal, { sets }) {
   const latest = days.at(-1);
   const best = highest(days, ({ weaker }) => weaker);
   return {
-    title: `Edge lift ${size} mm per hand`,
     value: `${roundValue(best.weaker)} / ${target} kg`,
     share: best.weaker / target,
     best: `best on ${formatDate(best.date)}`,
@@ -73,7 +73,6 @@ function kilterProgress(goal, { climbs }) {
   if (!sends.length) return null;
   const best = Math.max(...sends.map(({ grade }) => grade));
   return {
-    title: `Kilter V${target}${isSteeper ? ', steeper than' : ' at'} ${angle}°`,
     value: `V${best} / V${target}`,
     share: best / target,
     best: `best at ${anglesText(sends.filter(({ grade }) => grade === best))}`,

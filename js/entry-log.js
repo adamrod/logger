@@ -25,7 +25,17 @@ function combineChanges(first, second) {
   };
 }
 
-export function createEntryLog({ file, columns, numbers, keys }) {
+function withTimestamps(rows) {
+  const taken = new Set(idsOf(rows));
+  let time = 0;
+  const nextFree = () => {
+    do time += 1000; while (taken.has(new Date(time).toISOString()));
+    return new Date(time).toISOString();
+  };
+  return rows.map((row) => (row.timestamp ? row : { timestamp: nextFree(), ...row })).sort(byTimestamp);
+}
+
+export function createEntryLog({ file, columns, numbers, keys, fillsTimestamps = false }) {
   let entries = parseCsv(localStorage.getItem(keys.entries) ?? '', numbers);
   let syncMeta = { ...EMPTY_SYNC, ...JSON.parse(localStorage.getItem(keys.sync) ?? '{}') };
   let changedDuringSync = new Set();
@@ -35,6 +45,11 @@ export function createEntryLog({ file, columns, numbers, keys }) {
   const isSynced = (entry) => !isPending(entry);
 
   const isUnsynced = (entry) => isPending(entry) || syncMeta.editedIds.includes(entry.timestamp);
+
+  function parse(text) {
+    const rows = parseCsv(text, numbers);
+    return fillsTimestamps ? withTimestamps(rows) : rows.filter((entry) => entry.timestamp);
+  }
 
   const asCsv = () => toCsv(entries, columns);
 
@@ -106,6 +121,7 @@ export function createEntryLog({ file, columns, numbers, keys }) {
     columns,
     numbers,
     asCsv,
+    parse,
     getEntries: () => entries,
     getSyncMeta: () => syncMeta,
     isUnsynced,

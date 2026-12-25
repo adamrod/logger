@@ -1,4 +1,4 @@
-import { csvColumns, parseCsv, toCsv } from './csv.js';
+import { csvColumns, toCsv } from './csv.js';
 import { byTimestamp, isAddedHere } from './entry-log.js';
 import { notifyChange, onEdit } from './events.js';
 import { isConflict, readFile, writeFile } from './github.js';
@@ -97,14 +97,12 @@ const pathOf = (log) => `${DATA_DIR}/${log.file}`;
 async function mergeWithRepo(repo, log, remote) {
   const path = pathOf(log);
   const local = log.beginSync();
-  const entries = remote ? mergeEntries(local.entries, entriesIn(remote, log), local.syncMeta) : local.entries;
+  const entries = remote ? mergeEntries(local.entries, log.parse(remote.text), local.syncMeta) : local.entries;
   const at = syncedAt(entries);
   const text = toCsv(entries, columnsOf(log, remote?.text ?? ''));
   if (text !== remote?.text) await writeFile(repo, path, text, remote?.sha);
   log.applySync({ entries, at });
 }
-
-const entriesIn = ({ text }, log) => parseCsv(text, log.numbers).filter((entry) => entry.timestamp);
 
 function columnsOf(log, remoteText) {
   const unknown = csvColumns(remoteText).filter((column) => column && !log.columns.includes(column));

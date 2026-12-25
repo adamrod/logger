@@ -1,4 +1,4 @@
-const VERSION = 179;
+const VERSION = 180;
 const CACHE = `logger-v${VERSION}`;
 const SERVER_CLOCK_SPREAD_MS = 20_000;
 const APP_SHELL = [
@@ -42,6 +42,7 @@ const APP_SHELL = [
   'js/exercises.js',
   'js/format.js',
   'js/github.js',
+  'js/goal-editor.js',
   'js/goals-screen.js',
   'js/goals.js',
   'js/gym-form.js',
