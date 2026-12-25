@@ -8,4 +8,6 @@ export const REMOVE_ICON = icon('<path d="M6 6l12 12M18 6L6 18"/>');
 
 export const CHEVRON_ICON = icon('<path d="M9 6l6 6-6 6"/>');
 
+export const ADD_ICON = icon('<path d="M12 5v14M5 12h14"/>');
+
 export const CHECK_ICON = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>');

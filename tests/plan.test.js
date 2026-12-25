@@ -83,13 +83,36 @@ const linked = (text) => linkDay(parseDay(text), Object.keys(LOGGED), (exercise)
 const linksOf = (text) => linked(text)[0].lines.map(({ exercise = '-', variant = '-' }) => `${exercise}|${variant}`);
 
 test('an item named like a logged exercise, or exercise and variant, links to it', () => {
-  assertEqual(linksOf('# Gym\n- Pull ups, Rings: 3 sets of 4 × 40 kg @8\n- pull ups: 3 sets of 5\n- Pull ups, Chin ups: 3 sets of 5\n- Treadmill: 5 min').join(),
+  assertEqual(linksOf('# Gym\n- Pull ups, Rings: 3 sets of 4 × 40 kg @8\n- pull ups: 3 sets of 5\n- Pull ups, Chin ups\n- Treadmill: 5 min').join(),
     'Pull ups|Rings,Pull ups|,-|-,-|-');
 });
 
 test('a sub-step named like a variant links to the exercise above it, other sub-steps link on their own', () => {
-  const text = '# Climb\n- Edge lifting 25 mm: rest 3 min\n  - Ramp-up: 1×3 @ 20 kg\n  - Right: 3 sets of 3 × 50 kg @8\n- Elbow rehab\n  - Right: 3 sets of 7\n  - Wrist curls, Barbell sitting: 3 sets of 7 × 56 kg';
+  const text = '# Climb\n- Edge lifting 25 mm: rest 3 min\n  - Ramp-up: 1×3 @ 20 kg\n  - Right: 3 sets of 3 × 50 kg @8\n- Elbow rehab\n  - Right\n  - Wrist curls, Barbell sitting: 3 sets of 7 × 56 kg';
   assertEqual(linksOf(text).join(), 'Edge lifting 25 mm|,-|-,Edge lifting 25 mm|Right,-|-,-|-,Wrist curls|Barbell sitting');
+});
+
+const newOf = (text) => linked(text)[0].lines.filter(({ isNew }) => isNew).map(({ exercise, variant }) => `${exercise}|${variant}`);
+
+test('an unknown exercise planned in sets can be added, its variant after the first comma', () => {
+  assertEqual(newOf('# Gym\n- Hollow hold: 3 sets of 30 s\n- Front lever, Tuck: 4 sets of 8 s\n- pull ups, Chin ups: 3 sets of 5\n- Pull ups: 3 sets of 5'),
+    ['Hollow hold|', 'Front lever|Tuck', 'Pull ups|Chin ups']);
+});
+
+test('climbing, cardio and stretching, planned without sets, cannot be added', () => {
+  assertEqual(newOf('# Climb\n- Jump rope: 5 min\n- Kilter 40°: 25 min, max 3 tries each\n- Volume: 12 boulders\n- Splits, hamstrings\n3 sets of 5'), []);
+});
+
+test('a new Left or Right belongs to the exercise above it, and is never an exercise itself', () => {
+  assertEqual(newOf('# Gym\n- Edge lifting 30 mm: rest 3 min\n  - Left: 3 sets of 3 × 40 kg\n  - Right: 3 sets of 3 × 50 kg\n- pull ups\n  - Left: 3 sets of 1'),
+    ['Edge lifting 30 mm|Left', 'Edge lifting 30 mm|Right', 'Pull ups|Left']);
+  assertEqual(newOf('# Gym\n- Left: 3 sets of 5\n- Pull ups, Rings: rest 3 min\n  - Right: 3 sets of 5'), []);
+  assertEqual(newOf('# Gym\n  - Right: 3 sets of 5'), []);
+});
+
+test('other sub-steps can be added under a plain heading, but not under an exercise', () => {
+  assertEqual(newOf('# Gym\n- Elbow rehab\n  - Pronation, Cable: 3 sets of 12\n- Pull ups\n  - Ramp-up: 2 sets of 3\n- Edge lifting 30 mm: rest 3 min\n  - Ramp-up: 2 sets of 3'),
+    ['Pronation|Cable']);
 });
 
 test('the planned reps and weight are read from the dose', () => {

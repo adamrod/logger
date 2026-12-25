@@ -1,6 +1,12 @@
 import { escapeHtml } from './format.js';
-import { CHECK_ICON, CHEVRON_ICON } from './icons.js';
+import { ADD_ICON, CHECK_ICON, CHEVRON_ICON } from './icons.js';
 import { doseOf } from './plan.js';
+
+const MARKS = {
+  done: { icon: CHECK_ICON, hint: ', done' },
+  add: { icon: ADD_ICON, hint: ', add to Sets' },
+  open: { icon: CHEVRON_ICON, hint: '' },
+};
 
 export function dayHtml(sessions, { open = sessions.map((_, index) => index), isDone = () => false } = {}) {
   if (!sessions.length) return '<p class="empty">Nothing planned</p>';
@@ -29,10 +35,11 @@ function lineHtml(line, isDone) {
 }
 
 function plannedHtml(line, isDone) {
-  const { exercise, variant } = line;
+  const { exercise, variant, isNew } = line;
+  const { icon, hint } = MARKS[(isDone && 'done') || (isNew && 'add') || 'open'];
   return `<button type="button" class="${itemClass(line)} plan-planned${isDone ? ' is-done' : ''}" data-action="log-planned"
     data-exercise="${escapeHtml(exercise)}" data-variant="${escapeHtml(variant)}" data-dose="${escapeHtml(doseOf(line))}">
-    <span>${itemTextHtml(line)}${isDone ? '<span class="visually-hidden">, done</span>' : ''}</span>${isDone ? CHECK_ICON : CHEVRON_ICON}
+    <span>${itemTextHtml(line)}<span class="visually-hidden">${hint}</span></span>${icon}
   </button>`;
 }
 

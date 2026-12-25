@@ -315,6 +315,15 @@ test('coming from Sets with an exercise opens today with every training open', a
   assertEqual(shown().includes('Easy'), true, 'the others open too');
 });
 
+test('a planned exercise not yet in Sets offers to be added', async () => {
+  openPlan();
+  files[dayPath(today)] = '# Gym\n- Copenhagen plank: 3 sets of 20 s\n- Treadmill: 5 min';
+  await enterPlan();
+  await pick(today);
+  assertEqual(shown().includes('data-exercise="Copenhagen plank"'), true, 'tappable');
+  assertEqual(shown().match(/, add to Sets/g).length, 1, 'only the one in sets');
+});
+
 test('the first visit on a new day opens today, also when coming back to the app', async () => {
   openPlan();
   await pick(otherDay);

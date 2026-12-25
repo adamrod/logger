@@ -5,6 +5,7 @@ const PHASE = /^##\s+(.*)$/;
 const ITEM = /^(\s*)[-*]\s+(.*)$/;
 const PLANNED_SET = /(\d+)( s)? × (\d+(?:\.\d+)?) kg/;
 const PLANNED_COUNT = /\bsets? of (?:\d+–)?(\d+)\b(?! min)( s\b)?/;
+const SIDE = /^(left|right)$/i;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 
@@ -104,25 +105,49 @@ function linkLines(lines, exercises, variantsOf) {
   let parent = null;
   return lines.map((line) => {
     if (line.kind !== 'item') return line;
-    const name = line.what || line.text;
-    const link = (line.isNested && variantLink(name, parent, variantsOf)) || exerciseLink(name, exercises, variantsOf);
-    if (!line.isNested) parent = link;
-    return link ? { ...line, ...link } : line;
+    const above = line.isNested ? parent : null;
+    const link = variantLink(line, above, variantsOf) || exerciseLink(line, exercises, variantsOf) || newLink(line, above, exercises);
+    const linked = { ...line, ...link };
+    if (!line.isNested) parent = linked;
+    return linked;
   });
 }
 
-function variantLink(name, parent, variantsOf) {
-  const variant = parent && !parent.variant && knownName(variantsOf(parent.exercise), name);
-  return variant ? { exercise: parent.exercise, variant } : null;
+function variantLink(line, above, variantsOf) {
+  const variant = above?.exercise && !above.variant && knownName(variantsOf(above.exercise), nameOf(line));
+  return variant ? { exercise: above.exercise, variant } : null;
 }
 
-function exerciseLink(name, exercises, variantsOf) {
-  const exercise = knownName(exercises, name);
+function exerciseLink(line, exercises, variantsOf) {
+  const exercise = knownName(exercises, nameOf(line));
   if (exercise) return { exercise, variant: '' };
-  const [base, ...rest] = name.split(',');
-  const named = knownName(exercises, base.trim());
-  const variant = named && knownName(variantsOf(named), rest.join(',').trim());
-  return variant ? { exercise: named, variant } : null;
+  const named = splitName(nameOf(line));
+  const base = knownName(exercises, named.exercise);
+  const variant = base && knownName(variantsOf(base), named.variant);
+  return variant ? { exercise: base, variant } : null;
+}
+
+function newLink(line, above, exercises) {
+  if (!plannedSet(doseOf(line))) return null;
+  const named = SIDE.test(line.what) ? sideOf(above, line.what) : ownName(line, above);
+  return named && { ...named, exercise: knownName(exercises, named.exercise) ?? named.exercise, isNew: true };
+}
+
+function sideOf(above, side) {
+  if (!above) return null;
+  const { exercise, variant } = splitName(nameOf(above));
+  return variant ? null : { exercise, variant: side };
+}
+
+const ownName = (line, above) => (!above || isGroup(above) ? splitName(line.what) : null);
+
+const isGroup = ({ what, exercise }) => !what && !exercise;
+
+const nameOf = ({ what, text }) => what || text;
+
+function splitName(name) {
+  const [exercise, ...variant] = name.split(',');
+  return { exercise: exercise.trim(), variant: variant.join(',').trim() };
 }
 
 const knownName = (names, name) => names.find((known) => known.toLowerCase() === name.toLowerCase());

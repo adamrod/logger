@@ -44,6 +44,11 @@ export function addVariant(exercise, name) {
   return known;
 }
 
+export const addPlanned = ({ exercise, variant }) => undoable(() => {
+  const known = addExercise(exercise);
+  return { exercise: known, variant: variant && addVariant(known, variant) };
+});
+
 export const removeVariant = (exercise, name) => undoable(() => saveVariantList(exercise, withoutName(getVariantList(exercise), name)));
 
 function forgetLogged(list, logged, save) {

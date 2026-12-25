@@ -1,5 +1,5 @@
 import { createEntryEditor } from './entry-editor.js';
-import { allExercises, allVariants } from './exercises.js';
+import { addPlanned, allExercises, allVariants } from './exercises.js';
 import { initExerciseNote, renderExerciseNote, showNote } from './exercise-note.js';
 import { highlightExercise, initExercisePicker, renderExercisePicker } from './exercise-picker.js';
 import { highlightVariants, initVariantPicker, renderVariantPicker } from './variant-picker.js';
@@ -154,9 +154,10 @@ function renderPlanned(exercise, variant) {
   plannedLink.href = `#plan/${encodeURIComponent(exercise)}`;
 }
 
-export function logPlanned({ exercise, variant, dose }) {
+export function logPlanned(planned) {
+  const { exercise, variant } = addPlanned(planned);
   if (variant) saveChosenVariant(exercise, variant);
-  chooseExercise(exercise, variant || variantFor(exercise), plannedSet(dose));
+  chooseExercise(exercise, variant || variantFor(exercise), plannedSet(planned.dose));
 }
 
 const withPlanned = (last, planned) => ({ weight: last.weight, rpe: last.rpe, ...planned });
