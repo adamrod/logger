@@ -33,6 +33,27 @@ test('an exercise split into variants is tracked by its variants', () => {
   assertEqual(statusOf(plan, 'Finger pulls, Left'), 'done');
 });
 
+const statusesOf = (text) => linesOf(text).flatMap(({ mark }) => (mark ? [mark.status] : []));
+
+test('sets count for the main work, not also for a warm-up of the same exercise', () => {
+  const plan = '# Gym\n## Warm-up\n- Block pulls: 2 sets of 10 s\n## Main\n- Block pulls: 2 sets of 10 s × 0 kg';
+  logSet('Block pulls');
+  assertEqual(statusesOf(plan), ['open', 'partial']);
+  logSet('Block pulls');
+  logSet('Block pulls');
+  assertEqual(statusesOf(plan), ['open', 'done'], 'an extra set does not reach the warm-up');
+  assertEqual(statusesOf('# Gym\n## Warm-up\n- Block pulls: 2 sets of 10 s'), ['done'], 'planned only as a warm-up');
+});
+
+test('an exercise planned twice fills the first line before the next', () => {
+  const plan = '# Gym\n## Main\n- Ring rows: 2 sets of 5\n## After\n- Ring rows: 2 sets of 15';
+  logSet('Ring rows');
+  logSet('Ring rows');
+  assertEqual(statusesOf(plan), ['done', 'open']);
+  logSet('Ring rows');
+  assertEqual(statusesOf(plan), ['done', 'partial']);
+});
+
 test('tapping a mark goes from done to skipped and back to open', () => {
   const plan = '# Home\n## After\n- Splits, hamstrings';
   const tap = () => markNext(markOf(plan, 'Splits, hamstrings'));
