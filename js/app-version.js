@@ -12,6 +12,7 @@ export function initAppVersion() {
   });
   workers.register('sw.js', { updateViaCache: 'none' }).then((registration) => {
     activateUpdates(registration);
+    checkForUpdate(registration);
     document.addEventListener('visibilitychange', () => checkForUpdate(registration));
   });
   workers.ready.then((registration) => showVersionOf(workers.controller ?? registration.active));

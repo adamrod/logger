@@ -1,5 +1,6 @@
-const VERSION = 169;
+const VERSION = 170;
 const CACHE = `logger-v${VERSION}`;
+const SERVER_CLOCK_SPREAD_MS = 20_000;
 const APP_SHELL = [
   './',
   'index.html',
@@ -103,12 +104,16 @@ self.addEventListener('message', (event) => {
 
 async function cacheOneDeploy() {
   const [worker, ...shell] = await Promise.all(['sw.js', ...APP_SHELL].map((path) => fetch(path, { cache: 'reload' })));
-  const deployedAt = worker.headers.get('last-modified');
-  const isOneDeploy = shell.every((response) => response.ok && response.headers.get('last-modified') === deployedAt);
+  const isOneDeploy = shell.every((response) => response.ok) && areFromOneDeploy([worker, ...shell]);
   const isThisVersion = (await worker.text()).includes(`const VERSION = ${VERSION};`);
   if (!isOneDeploy || !isThisVersion) throw new Error('The server mixed files from different deploys, retry later');
   const cache = await caches.open(CACHE);
   await Promise.all(APP_SHELL.map((path, index) => cache.put(path, shell[index])));
+}
+
+function areFromOneDeploy(responses) {
+  const times = responses.map((response) => Date.parse(response.headers.get('last-modified')));
+  return Math.max(...times) - Math.min(...times) <= SERVER_CLOCK_SPREAD_MS;
 }
 
 async function fromThisVersion(request) {

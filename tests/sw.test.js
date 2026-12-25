@@ -1,7 +1,8 @@
 import { assertEqual, test } from './harness.js';
 
 const DEPLOYED_AT = 'Sat, 31 Oct 2026 11:48:04 GMT';
-const EARLIER_DEPLOY = 'Sat, 31 Oct 2026 11:39:53 GMT';
+const OTHER_SERVER = 'Sat, 31 Oct 2026 11:48:06 GMT';
+const EARLIER_DEPLOY = 'Sat, 31 Oct 2026 11:47:19 GMT';
 
 const workerCode = readFile('sw.js');
 const version = Number(workerCode.match(/const VERSION = (\d+);/)[1]);
@@ -26,6 +27,11 @@ test('the worker installs and caches the app when every file is from one deploy'
   const { installed, cached } = await installWorker();
   assertEqual(installed, true, 'installed');
   assertEqual(cached.includes('index.html') && cached.includes('js/app.js'), true, 'cached app files');
+});
+
+test('the worker installs when servers stamp the files of one deploy seconds apart', async () => {
+  const { installed } = await installWorker({ deployedAt: (path) => (path === 'index.html' ? OTHER_SERVER : DEPLOYED_AT) });
+  assertEqual(installed, true, 'installed');
 });
 
 test('the worker refuses to install when the server mixes in a file from an earlier deploy', async () => {

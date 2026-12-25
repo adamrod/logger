@@ -20,6 +20,11 @@ test('Settings shows the version of the worker serving the app', async () => {
   assertEqual(shownVersion(), 'Version 138');
 });
 
+test('the app checks for a new version when it is opened', async () => {
+  await settle();
+  assertEqual(servedApp.registration.checks > 0, true);
+});
+
 test('the app checks for a new version each time it comes back on screen', async () => {
   await settle();
   const before = servedApp.registration.checks;
