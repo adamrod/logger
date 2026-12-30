@@ -1,4 +1,4 @@
-const VERSION = 181;
+const VERSION = 182;
 const CACHE = `logger-v${VERSION}`;
 const SERVER_CLOCK_SPREAD_MS = 20_000;
 const APP_SHELL = [

@@ -741,14 +741,11 @@
         <div class="checkin-body" id="checkin-body">
           <div id="checkin-rows"></div>
           <input class="input" id="checkin-note" placeholder="Note" aria-label="Note" autocomplete="off" enterkeyhint="done">
-          <div class="checkin-add" id="checkin-add">
+          <form class="add-form" id="checkin-add">
             <input class="input" id="checkin-name" placeholder="Track something new" aria-label="Track something new" maxlength="30"
               autocomplete="off" enterkeyhint="done">
-            <div class="chips">
-              <button type="button" class="chip" id="checkin-add-pain" data-action="track" data-scale="pain">+ Pain 0–10</button>
-              <button type="button" class="chip" id="checkin-add-rating" data-action="track" data-scale="rating">+ Rating 1–5</button>
-            </div>
-          </div>
+            <button class="btn btn-primary" id="checkin-add-button">Add</button>
+          </form>
           <button type="button" class="btn-text checkin-edit" id="checkin-edit" data-action="edit"></button>
         </div>
       </section>

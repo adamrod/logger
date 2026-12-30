@@ -83,7 +83,7 @@ export const goals = createEntryLog({
 
 export const checkinItems = createEntryLog({
   file: 'checkin-items.csv',
-  columns: ['timestamp', 'item', 'scale'],
+  columns: ['timestamp', 'item'],
   numbers: [],
   keys: { entries: 'logger.v2.checkin-items.csv', sync: 'logger.v2.checkin-items-sync' },
   fillsTimestamps: true,

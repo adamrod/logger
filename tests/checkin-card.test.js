@@ -25,7 +25,8 @@ function open(date, items) {
 }
 
 const tap = (action, data = {}) => element('checkin').dispatch('click', { target: { closest: () => ({ dataset: { action, ...data } }) } });
-const tapScore = (item, max, score) => tap('score', { item, max: String(max), score: String(score) });
+const tapScore = (item, score) => tap('score', { item, score: String(score) });
+const submitItem = () => element('checkin-add').dispatch('submit', { preventDefault: () => {} });
 const isOpen = () => !element('checkin-body').hidden && element('checkin-toggle').getAttribute('aria-expanded') === 'true';
 const isShown = () => !element('checkin').hidden;
 const summary = () => element('checkin-summary').textContent;
@@ -37,11 +38,11 @@ function type(id, text) {
 }
 
 test('the check-in is open until every item is scored, then folds into a summary', () => {
-  open(today, { Elbow: 'pain', Energy: 'rating' });
+  open(today, ['Elbow', 'Energy']);
   assertEqual([isShown(), isOpen(), summary()], [true, true, 'How do you feel?']);
-  tapScore('Elbow', 10, 0);
+  tapScore('Elbow', 0);
   assertEqual([isOpen(), summary()], [true, 'Elbow 0']);
-  tapScore('Energy', 5, 4);
+  tapScore('Energy', 4);
   assertEqual([isOpen(), summary()], [false, 'Elbow 0 · Energy 4']);
   tap('toggle');
   type('checkin-note', 'slept badly');
@@ -50,14 +51,15 @@ test('the check-in is open until every item is scored, then folds into a summary
 });
 
 test('items can be added and removed on the card', () => {
-  open(today, { Elbow: 'pain' });
-  tapScore('Elbow', 10, 0);
+  open(today, ['Elbow']);
+  tapScore('Elbow', 0);
   tap('toggle');
   tap('edit');
-  assertEqual([element('checkin-add').hidden, element('checkin-note').hidden, element('checkin-add-pain').disabled], [false, true, true]);
+  assertEqual([element('checkin-add').hidden, element('checkin-note').hidden, element('checkin-add-button').disabled], [false, true, true]);
   type('checkin-name', 'Shoulder <left>');
-  assertEqual(element('checkin-add-pain').disabled, false);
-  tap('track', { scale: 'pain' });
+  assertEqual(element('checkin-add-button').disabled, false);
+  submitItem();
+  submitItem();
   tap('untrack', { id: trackedItems()[0].id });
   assertEqual([trackedItems().map(({ item }) => item), element('checkin-name').value, rows().includes('Shoulder &lt;left&gt;')], [['Shoulder <left>'], '', true]);
   tap('edit');
@@ -66,7 +68,7 @@ test('items can be added and removed on the card', () => {
 });
 
 test('a past day shows its check-in folded, and nothing without one', () => {
-  open(yesterday, { Elbow: 'pain' });
+  open(yesterday, ['Elbow']);
   assertEqual(isShown(), false);
   saveNote(formatIsoDate(yesterday), 'tired');
   assertEqual([isShown(), isOpen(), summary()], [true, false, 'tired']);
@@ -74,7 +76,7 @@ test('a past day shows its check-in folded, and nothing without one', () => {
 });
 
 test('a note typed on one day does not leak into the next', () => {
-  open(yesterday, { Elbow: 'pain' });
+  open(yesterday, ['Elbow']);
   saveNote(formatIsoDate(yesterday), 'tired');
   element('checkin-note').focus();
   shownDate = today;
@@ -85,7 +87,7 @@ test('a note typed on one day does not leak into the next', () => {
 });
 
 test('nothing tracked keeps the card folded', () => {
-  open(today, {});
+  open(today, []);
   assertEqual([isShown(), isOpen()], [true, false]);
   shownDate = null;
 });

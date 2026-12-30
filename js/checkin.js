@@ -3,13 +3,8 @@ import { addDays } from './plan.js';
 import { checkinItems, checkins } from './store.js';
 import { undoable } from './undo.js';
 
-const SCORE = /^(.+) ([\d.]+)\/(\d+)$/;
+const SCORE = /^(.+) ([\d.]+)\/10$/;
 const SEPARATOR = '|';
-
-export const SCALES = {
-  pain: { range: '0–10', max: 10, options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
-  rating: { range: '1–5', max: 5, options: [1, 2, 3, 4, 5] },
-};
 
 export const checkinOf = (day) => checkins.getEntries().findLast((checkin) => checkin.day === day);
 
@@ -17,41 +12,30 @@ export const noteOf = (day) => checkinOf(day)?.note ?? '';
 
 export const trackedItems = () => checkinItems.getEntries()
   .filter(({ item }) => item)
-  .map(({ timestamp, item, scale }) => ({ id: timestamp, item, ...(SCALES[scale] ?? SCALES.pain) }));
+  .map(({ timestamp, item }) => ({ id: timestamp, item }));
 
 const partsOf = (checkin) => (checkin?.scores ?? '').split(SEPARATOR).filter(Boolean);
 
 function parseScore(part) {
-  const [, item, score, max] = part.match(SCORE) ?? [];
-  return { item, score, max: Number(max) };
+  const [, item, score] = part.match(SCORE) ?? [];
+  return { item, score };
 }
-
-const isSameItem = (a) => (b) => a.item === b.item && a.max === b.max;
 
 const scoresOf = (checkin) => partsOf(checkin).map(parseScore).filter(({ item }) => item);
 
-const scoreIn = (checkin, question) => scoresOf(checkin).find(isSameItem(question))?.score;
+const scoreIn = (checkin, item) => scoresOf(checkin).find((scored) => scored.item === item)?.score;
 
 export function questionsFor(day) {
   const checkin = checkinOf(day);
-  const tracked = trackedItems();
-  const untracked = scoresOf(checkin)
-    .filter((scored) => !tracked.some(isSameItem(scored)))
-    .map(({ item, max }) => ({ ...scaleUpTo(max), item, max }));
-  return [...tracked, ...untracked].map((question) => ({
-    ...question,
-    score: scoreIn(checkin, question),
-    previous: previousScore(day, question),
-  }));
+  const items = new Set([...trackedItems(), ...scoresOf(checkin)].map(({ item }) => item));
+  return [...items].map((item) => ({ item, score: scoreIn(checkin, item), previous: previousScore(day, item) }));
 }
 
-const scaleUpTo = (max) => Object.values(SCALES).find((scale) => scale.max === max) ?? SCALES.pain;
-
-function previousScore(day, question) {
+function previousScore(day, item) {
   const last = checkins.getEntries()
-    .filter((checkin) => checkin.day < day && scoreIn(checkin, question) !== undefined)
+    .filter((checkin) => checkin.day < day && scoreIn(checkin, item) !== undefined)
     .reduce((latest, checkin) => (latest?.day > checkin.day ? latest : checkin), null);
-  return last && { score: scoreIn(last, question), when: describeDay(last.day, day) };
+  return last && { score: scoreIn(last, item), when: describeDay(last.day, day) };
 }
 
 function describeDay(earlier, day) {
@@ -59,11 +43,11 @@ function describeDay(earlier, day) {
   return isDayBefore ? 'yesterday' : formatShortDay(parseDateValue(earlier));
 }
 
-export function toggleScore(day, question, score) {
+export function toggleScore(day, item, score) {
   const checkin = checkinOf(day);
-  const others = partsOf(checkin).filter((part) => !isSameItem(question)(parseScore(part)));
-  const isCleared = scoreIn(checkin, question) === score;
-  const scores = isCleared ? others : [...others, `${question.item} ${score}/${question.max}`];
+  const others = partsOf(checkin).filter((part) => parseScore(part).item !== item);
+  const isCleared = scoreIn(checkin, item) === score;
+  const scores = isCleared ? others : [...others, `${item} ${score}/10`];
   saveCheckin(day, { scores: scores.join(SEPARATOR) });
 }
 
@@ -87,11 +71,11 @@ export function canTrack(name) {
   return item !== '' && !trackedItems().some((tracked) => isSameName(item)(tracked.item));
 }
 
-export function trackItem(name, scale) {
+export function trackItem(name) {
   if (!canTrack(name)) return;
   const item = cleanName(name);
   const usedNames = checkins.getEntries().flatMap(scoresOf).map((scored) => scored.item);
-  checkinItems.add({ item: usedNames.findLast(isSameName(item)) ?? item, scale });
+  checkinItems.add({ item: usedNames.findLast(isSameName(item)) ?? item });
 }
 
 export const untrackItem = (id) => checkinItems.remove(id);

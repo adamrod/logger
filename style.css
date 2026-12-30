@@ -794,7 +794,6 @@ li:first-child > .option-new { border-top: none; }
 .checkin-score { height: 44px; padding: 0; border: none; border-radius: 11px; background: none; font-size: 16px; font-variant-numeric: tabular-nums; }
 .checkin-score[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 700; }
 .checkin-item { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-right: -12px; }
-.checkin-add { display: flex; flex-direction: column; gap: 12px; }
 .checkin-edit { align-self: flex-start; margin: -8px 0 4px -12px; color: var(--muted); }
 
 .plan-editor {
