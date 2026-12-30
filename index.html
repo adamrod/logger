@@ -714,18 +714,20 @@
       <section class="checkin" id="checkin" aria-label="Check-in" hidden>
         <button type="button" class="checkin-head" id="checkin-toggle" data-action="toggle">
           <span id="checkin-mark" role="img"></span>
-          <span class="checkin-title">Check-in<span class="checkin-summary" id="checkin-summary"></span></span>
+          <span class="checkin-summary" id="checkin-summary"></span>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
         <div class="checkin-body" id="checkin-body">
           <div id="checkin-rows"></div>
-          <input class="input" id="checkin-note" placeholder="Note" aria-label="Note" autocomplete="off" enterkeyhint="done">
           <form class="add-form" id="checkin-add">
             <input class="input" id="checkin-name" placeholder="Track something new" aria-label="Track something new" maxlength="30"
               autocomplete="off" enterkeyhint="done">
             <button class="btn btn-primary" id="checkin-add-button">Add</button>
           </form>
-          <button type="button" class="btn-text checkin-edit" id="checkin-edit" data-action="edit"></button>
+          <div class="checkin-foot">
+            <input class="checkin-note" id="checkin-note" placeholder="Add a note" aria-label="Note" autocomplete="off" enterkeyhint="done">
+            <button type="button" class="btn-text checkin-edit" id="checkin-edit" data-action="edit"></button>
+          </div>
         </div>
       </section>
       <div class="plan-head">

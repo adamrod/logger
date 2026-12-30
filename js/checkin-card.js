@@ -6,6 +6,7 @@ import { escapeHtml, formatIsoDate } from './format.js';
 import { REMOVE_ICON } from './icons.js';
 import { markBoxHtml } from './plan-view.js';
 
+const TITLE = 'Check-in';
 const SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const cardEl = document.getElementById('checkin');
@@ -21,25 +22,23 @@ const addButton = document.getElementById('checkin-add-button');
 const editButton = document.getElementById('checkin-edit');
 
 let day = null;
-let openedByHand = null;
+let isOpen = false;
 let isEditing = false;
 let shownRows = '';
 
 const isToday = () => day === formatIsoDate(new Date());
 const isScored = ({ score }) => score !== undefined;
 const isDueToday = (questions) => isToday() && !questions.every(isScored);
-const isOpen = () => openedByHand ?? isDueToday(questionsFor(day));
 
 export function initCheckin() {
   onAction([cardEl], {
     toggle: () => {
-      openedByHand = !isOpen();
+      isOpen = !isOpen;
       render();
     },
-    score: ({ item, score }) => toggleScore(day, item, score),
+    score: ({ item, score }) => scoreItem(item, score),
     edit: () => {
       isEditing = !isEditing;
-      openedByHand = isEditing || null;
       nameInput.value = '';
       render();
     },
@@ -49,6 +48,14 @@ export function initCheckin() {
   noteInput.addEventListener('keydown', blurOnEnter);
   nameInput.addEventListener('input', render);
   addForm.addEventListener('submit', addItem);
+}
+
+function scoreItem(item, score) {
+  const wasDue = isDueToday(questionsFor(day));
+  toggleScore(day, item, score);
+  const isFinished = wasDue && !isDueToday(questionsFor(day));
+  if (isFinished) isOpen = false;
+  render();
 }
 
 function addItem(event) {
@@ -68,7 +75,7 @@ export function showCheckin(date) {
 
 function startDay(nextDay) {
   day = nextDay;
-  openedByHand = null;
+  isOpen = false;
   isEditing = false;
   noteInput.value = day ? noteOf(day) : '';
 }
@@ -77,11 +84,10 @@ function render() {
   cardEl.hidden = !day || !(isToday() || checkinOf(day));
   if (cardEl.hidden) return;
   const questions = questionsFor(day);
-  toggleButton.setAttribute('aria-expanded', isOpen());
+  toggleButton.setAttribute('aria-expanded', isOpen);
   renderMark(questions);
-  summaryEl.textContent = summaryOf(questions);
-  summaryEl.hidden = isOpen();
-  bodyEl.hidden = !isOpen();
+  summaryEl.textContent = isOpen ? TITLE : summaryOf(questions);
+  bodyEl.hidden = !isOpen;
   showRows(isEditing ? trackedItems().map(trackedHtml).join('') : questions.map(questionHtml).join(''));
   noteInput.hidden = isEditing;
   if (document.activeElement !== noteInput) noteInput.value = noteOf(day);
@@ -106,7 +112,7 @@ function statusOf(questions, scored) {
 
 function summaryOf(questions) {
   const scores = questions.filter(isScored).map(({ item, score }) => `${item} ${score}`);
-  return [...scores, noteOf(day)].filter(Boolean).join(' · ') || 'How do you feel?';
+  return [...scores, noteOf(day)].filter(Boolean).join(' · ') || TITLE;
 }
 
 function showRows(html) {

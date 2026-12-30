@@ -38,16 +38,26 @@ function type(id, text) {
   element(id).dispatch('input', {});
 }
 
-test('the check-in is open until every item is scored, then folds into a summary', () => {
+test('the check-in is one line that opens on a tap and folds after the last score', () => {
   open(today, ['Elbow', 'Energy']);
-  assertEqual([isShown(), isOpen(), summary()], [true, true, 'How do you feel?']);
+  assertEqual([isShown(), isOpen(), summary()], [true, false, 'Check-in']);
+  tap('toggle');
   tapScore('Elbow', 0);
-  assertEqual([isOpen(), summary()], [true, 'Elbow 0']);
+  assertEqual([isOpen(), summary()], [true, 'Check-in']);
   tapScore('Energy', 4);
   assertEqual([isOpen(), summary()], [false, 'Elbow 0 · Energy 4']);
+  shownDate = null;
+});
+
+test('a finished check-in stays open while it is corrected', () => {
+  open(today, ['Elbow']);
+  tapScore('Elbow', 0);
   tap('toggle');
+  tapScore('Elbow', 2);
   type('checkin-note', 'slept badly');
-  assertEqual([isOpen(), summary()], [true, 'Elbow 0 · Energy 4 · slept badly']);
+  assertEqual(isOpen(), true);
+  tap('toggle');
+  assertEqual([isOpen(), summary()], [false, 'Elbow 2 · slept badly']);
   shownDate = null;
 });
 
@@ -107,8 +117,8 @@ test('a note typed on one day does not leak into the next', () => {
   shownDate = null;
 });
 
-test('nothing tracked keeps the card folded', () => {
+test('with nothing tracked the line is still there to add items', () => {
   open(today, []);
-  assertEqual([isShown(), isOpen()], [true, false]);
+  assertEqual([isShown(), summary()], [true, 'Check-in']);
   shownDate = null;
 });
