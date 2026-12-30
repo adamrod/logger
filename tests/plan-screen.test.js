@@ -1,7 +1,9 @@
 import { checkinOf, renameItem, saveNote, toggleScore, trackedItems, trackItem, untrackItem } from '../js/checkin.js';
 import { onChange } from '../js/events.js';
 import { formatIsoDate, parseDateValue } from '../js/format.js';
-import { enterPlan, initPlan, renderPlan, revealDay } from '../js/plan-screen.js';
+import {
+  enterPlan, hasPlanConflict, initPlan, planSyncStatus, renderPlan, revealDay, showPlanConflict, syncPlan,
+} from '../js/plan-screen.js';
 import { addDays, addWeeks, dayPath, weekStart } from '../js/plan.js';
 import { sets } from '../js/store.js';
 import { nextUndo } from '../js/undo.js';
@@ -75,7 +77,7 @@ function type(text) {
 }
 
 const shown = () => element('plan-sessions').innerHTML;
-const syncText = () => element('plan-sync-text').textContent;
+const syncText = () => planSyncStatus().text;
 const writes = () => requests.filter((request) => request.startsWith('PUT'));
 
 test('the plan loads the whole week and opens on today', async () => {
@@ -264,11 +266,12 @@ test('the same change made here and elsewhere needs no choice', async () => {
   assertEqual([element('plan-conflict').hidden, syncText()], [true, 'Synced']);
 });
 
-test('the sync status leads to the day waiting for a choice', async () => {
+test('the day waiting for a choice can be shown from anywhere', async () => {
   await editDayChangedElsewhere('# Mine', '# Theirs');
   await pick(otherDay);
   assertEqual(element('plan-conflict').hidden, true, 'other days are not asked about');
-  element('plan-sync').dispatch('click', {});
+  assertEqual(hasPlanConflict(), true);
+  showPlanConflict();
   await settle();
   assertEqual([element('plan-date').value, element('plan-conflict').hidden], [formatIsoDate(today), false]);
   await keepVersion('theirs');
@@ -500,12 +503,12 @@ test('today is one tap away from any other day', async () => {
   assertEqual(element('plan-today').hidden, true, 'not needed on today');
 });
 
-test('tapping the sync status reloads the plan from GitHub, also when synced', async () => {
+test('syncing reloads the plan from GitHub, also when nothing changed here', async () => {
   openPlan();
   await enterPlan();
   files[dayPath(today)] = '# Changed elsewhere';
   requests.length = 0;
-  element('plan-sync').dispatch('click', {});
+  syncPlan();
   await settle();
   assertEqual(requests.length, 7, 'whole week fetched');
   assertEqual(shown().includes('Changed elsewhere'), true, 'new text shown');

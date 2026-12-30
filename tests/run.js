@@ -23,6 +23,7 @@ import './keep-awake.test.js';
 import './plan.test.js';
 import './plan-marks.test.js';
 import './plan-screen.test.js';
+import './sync-status.test.js';
 import './checkin.test.js';
 import './checkin-card.test.js';
 import './goals.test.js';

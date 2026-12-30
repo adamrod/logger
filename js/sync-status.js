@@ -1,37 +1,45 @@
-import { formatShortWhen } from './format.js';
+import { CLOUD_ALERT_ICON, CLOUD_CHECK_ICON, CLOUD_ICON } from './icons.js';
+import { hasPlanConflict, planSyncStatus, showPlanConflict, syncPlan } from './plan-screen.js';
 import { isSyncConfigured } from './settings.js';
-import { hasUnsyncedChanges, lastSyncAt, sync, syncState } from './sync.js';
+import { hasUnsyncedChanges, sync, syncState } from './sync.js';
 
-const statuses = document.querySelectorAll('.sync-status');
+const ICONS = { syncing: CLOUD_ICON, failed: CLOUD_ALERT_ICON, pending: CLOUD_ICON, synced: CLOUD_CHECK_ICON };
+const MOST_URGENT_FIRST = Object.keys(ICONS);
+
+let buttons = [];
 
 export function initSyncStatus() {
-  statuses.forEach((status) => status.addEventListener('click', sync));
+  buttons = [...document.querySelectorAll('.sync-status')];
+  buttons.forEach((button) => button.addEventListener('click', syncEverything));
 }
 
 export function renderSyncStatus() {
-  const { text, isSynced = false, isFailed = false, canSync = false } = currentStatus();
-  statuses.forEach((status) => {
-    status.hidden = !isSyncConfigured();
-    status.classList.toggle('is-synced', isSynced);
-    status.classList.toggle('is-failed', isFailed);
-    status.querySelector('.sync-text').textContent = text;
-    status.querySelector('.sync-button').hidden = !canSync;
+  const { kind, text } = currentStatus();
+  buttons.forEach((button) => {
+    button.hidden = !isSyncConfigured();
+    button.setAttribute('aria-label', text);
+    if (button.getAttribute('data-sync') === kind) return;
+    button.setAttribute('data-sync', kind);
+    button.innerHTML = ICONS[kind];
   });
 }
 
+function syncEverything() {
+  sync();
+  if (!hasPlanConflict()) return syncPlan();
+  showPlanConflict();
+  location.hash = '#plan';
+}
+
 function currentStatus() {
-  if (syncState.running || syncState.scheduled) return { text: 'Syncing…' };
-  if (!hasUnsyncedChanges() && !syncState.error) return { text: 'Synced', isSynced: true };
-  const text = [problem(), lastSyncedText()].filter(Boolean).join(' · ');
-  return { text, isFailed: navigator.onLine && Boolean(syncState.error), canSync: true };
+  const statuses = [planSyncStatus(), entriesStatus()];
+  const urgent = MOST_URGENT_FIRST.find((kind) => statuses.some((status) => status.kind === kind));
+  return statuses.find(({ kind }) => kind === urgent);
 }
 
-function problem() {
-  if (!navigator.onLine) return 'Offline';
-  return syncState.error ? 'Sync failed' : 'Not synced';
-}
-
-function lastSyncedText() {
-  const at = lastSyncAt();
-  return at && `synced ${formatShortWhen(new Date(at))}`;
+function entriesStatus() {
+  if (syncState.running || syncState.scheduled) return { kind: 'syncing', text: 'Syncing…' };
+  if (!hasUnsyncedChanges() && !syncState.error) return { kind: 'synced', text: 'Synced' };
+  if (!navigator.onLine) return { kind: 'failed', text: 'Offline' };
+  return syncState.error ? { kind: 'failed', text: 'Sync failed' } : { kind: 'pending', text: 'Not synced' };
 }

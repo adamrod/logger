@@ -60,10 +60,6 @@ export function formatDay(date) {
   return `${formatIsoDate(date)} ${weekday}`;
 }
 
-export function formatShortWhen(date) {
-  return isToday(date) ? formatTime(date) : `${formatIsoDate(date)} ${formatTime(date)}`;
-}
-
 export const dayKey = (date) => startOfDay(date).getTime();
 
 export const isToday = (date) => dayKey(date) === dayKey(new Date());

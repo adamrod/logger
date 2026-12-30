@@ -17,11 +17,6 @@ let editTimer;
 
 export const hasUnsyncedChanges = () => entryLogs.some((log) => log.hasChanges());
 
-export function lastSyncAt() {
-  const times = entryLogs.map((log) => log.getSyncMeta().lastSyncAt);
-  return times.includes(null) ? null : times.toSorted()[0];
-}
-
 export function initAutoSync() {
   sync();
   onEdit(syncSoon);

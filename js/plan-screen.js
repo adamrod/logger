@@ -4,7 +4,6 @@ import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
 import { highlight } from './highlight.js';
-import { CLOUD_ALERT_ICON, CLOUD_CHECK_ICON, CLOUD_ICON } from './icons.js';
 import { addDays, addWeeks, dayPath, formatWeek, parseDay, sameWeekdayIn, weekDays, weekStart } from './plan.js';
 import { linkPlan } from './plan-links.js';
 import { markNext } from './plan-marks.js';
@@ -37,9 +36,6 @@ const versionsEl = document.getElementById('plan-versions');
 const sessionsEl = document.getElementById('plan-sessions');
 const editorEl = document.getElementById('plan-editor');
 const textInput = document.getElementById('plan-text');
-const syncEl = document.getElementById('plan-sync');
-const syncText = document.getElementById('plan-sync-text');
-const syncIcon = document.getElementById('plan-sync-icon');
 
 let plans = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
 const readPlace = () => JSON.parse(localStorage.getItem(PLACE_KEY) ?? '{}');
@@ -73,7 +69,6 @@ export function initPlan(onLogPlanned) {
   initCheckin();
   textInput.addEventListener('input', () => setDraft(textInput.value));
   textInput.addEventListener('change', syncPlan);
-  syncEl.addEventListener('click', () => (conflictedPath() ? showConflict() : syncPlan()));
   todayButton.addEventListener('click', () => showDay(new Date()));
   editButton.addEventListener('click', startEditing);
   doneButton.addEventListener('click', () => showDay(selected));
@@ -105,7 +100,6 @@ export function enterPlan(exercise = '') {
 export const todayPlan = () => linkPlan(parseDay(latestText(planAt(dayPath(new Date())))));
 
 export function renderPlan() {
-  const { text, icon, isFailed = false } = currentStatus();
   titleEl.textContent = formatWeek(monday, new Date());
   if (document.activeElement !== dateInput) dateInput.value = formatIsoDate(selected);
   renderStrip();
@@ -121,11 +115,6 @@ export function renderPlan() {
   const sessions = linkPlan(parseDay(shownText()));
   showSessions(dayHtml(isTracked() ? trackDay(sessions, selected) : sessions, { open: openIndexes(sessions) }));
   editorEl.hidden = !isEditing;
-  syncEl.hidden = !isSyncConfigured();
-  syncEl.classList.toggle('is-syncing', syncing);
-  syncEl.classList.toggle('is-failed', isFailed);
-  syncIcon.innerHTML = icon;
-  syncText.textContent = text;
 }
 
 const isTracked = () => !isChoosing() && formatIsoDate(selected) <= formatIsoDate(new Date());
@@ -240,7 +229,9 @@ function withDraft(plan, text) {
   return text === plan.text ? { ...plan, draft: null, isConflicted: false } : { ...plan, draft: text };
 }
 
-function showConflict() {
+export const hasPlanConflict = () => Boolean(conflictedPath());
+
+export function showPlanConflict() {
   const [day] = conflictedPath().match(ISO_DATE);
   showDay(parseDateValue(day));
 }
@@ -263,12 +254,12 @@ function keepTheirs() {
   setDraft(text);
 }
 
-function currentStatus() {
-  if (syncing) return { text: 'Syncing…', icon: CLOUD_ICON };
-  if (conflictedPath()) return { text: '2 versions', icon: CLOUD_ALERT_ICON, isFailed: true };
-  if (problem) return { text: problem, icon: CLOUD_ALERT_ICON, isFailed: true };
-  if (hasDrafts()) return { text: 'Not synced', icon: CLOUD_ICON };
-  return { text: 'Synced', icon: CLOUD_CHECK_ICON };
+export function planSyncStatus() {
+  if (syncing) return { kind: 'syncing', text: 'Syncing…' };
+  if (conflictedPath()) return { kind: 'failed', text: '2 versions' };
+  if (problem) return { kind: 'failed', text: problem };
+  if (hasDrafts()) return { kind: 'pending', text: 'Not synced' };
+  return { kind: 'synced', text: 'Synced' };
 }
 
 export async function syncPlan() {
