@@ -6,22 +6,19 @@ import { hasUnsyncedChanges, sync, syncState } from './sync.js';
 const ICONS = { syncing: CLOUD_ICON, failed: CLOUD_ALERT_ICON, pending: CLOUD_ICON, synced: CLOUD_CHECK_ICON };
 const MOST_URGENT_FIRST = Object.keys(ICONS);
 
-let buttons = [];
+const button = document.getElementById('sync-status');
 
 export function initSyncStatus() {
-  buttons = [...document.querySelectorAll('.sync-status')];
-  buttons.forEach((button) => button.addEventListener('click', syncEverything));
+  button.addEventListener('click', syncEverything);
 }
 
 export function renderSyncStatus() {
   const { kind, text } = currentStatus();
-  buttons.forEach((button) => {
-    button.hidden = !isSyncConfigured();
-    button.setAttribute('aria-label', text);
-    if (button.getAttribute('data-sync') === kind) return;
-    button.setAttribute('data-sync', kind);
-    button.innerHTML = ICONS[kind];
-  });
+  button.hidden = !isSyncConfigured();
+  button.setAttribute('aria-label', text);
+  if (button.getAttribute('data-sync') === kind) return;
+  button.setAttribute('data-sync', kind);
+  button.innerHTML = ICONS[kind];
 }
 
 function syncEverything() {

@@ -1,64 +1,141 @@
 import { onChange } from '../js/events.js';
+import { formatIsoDate } from '../js/format.js';
+import { dayPath } from '../js/plan.js';
+import { enterPlan, syncPlan } from '../js/plan-screen.js';
+import { updateSettings } from '../js/settings.js';
 import { bodyWeights } from '../js/store.js';
-import { syncPlan } from '../js/plan-screen.js';
 import { initSyncStatus, renderSyncStatus } from '../js/sync-status.js';
 import { sync } from '../js/sync.js';
 import { assertEqual, test } from './harness.js';
 import { element, handleFetch } from './setup.js';
 
-const buttons = [element('sync-status-plan'), element('sync-status-sets')];
+const button = element('sync-status');
+const planText = element('plan-text');
+const today = dayPath(new Date());
+let files = {};
+let writeCount = 0;
 let isStarted = false;
 let isDown = false;
 
 async function open() {
   if (!isStarted) {
     isStarted = true;
-    const { querySelectorAll } = document;
-    document.querySelectorAll = () => buttons;
     initSyncStatus();
-    document.querySelectorAll = querySelectorAll;
     onChange(renderSyncStatus);
   }
-  const files = {};
+  files = {};
+  isDown = false;
+  navigator.onLine = true;
   handleFetch(async (url, { method = 'GET', body } = {}) => {
     if (isDown) throw new TypeError('offline');
-    const file = url.split('/contents/')[1];
-    if (method === 'PUT') files[file] = JSON.parse(body).content;
-    return file in files || method === 'PUT'
-      ? { ok: true, status: 200, json: async () => ({ content: files[file], sha: 'sha' }) }
-      : { ok: false, status: 404, json: async () => ({}) };
+    const path = url.split('/contents/')[1];
+    if (method === 'PUT') return write(path, JSON.parse(body));
+    return path in files ? respond(200, files[path]) : respond(404);
   });
-  await Promise.all([sync(), syncPlan()]);
+  await syncAll();
+}
+
+const respond = (status, body = {}) => ({ ok: status === 200, status, json: async () => body });
+const syncAll = () => Promise.all([sync(), syncPlan()]);
+
+function write(path, { content, sha }) {
+  if (sha !== files[path]?.sha) return respond(409);
+  changeElsewhere(path, content);
+  return respond(200, { content: files[path] });
+}
+
+function changeElsewhere(path, content) {
+  writeCount += 1;
+  files[path] = { content, sha: `sha-${writeCount}` };
 }
 
 async function settle() {
   for (let tick = 0; tick < 2000; tick += 1) await null;
 }
 
-const shown = () => buttons.map((button) => `${button.getAttribute('data-sync')}: ${button.getAttribute('aria-label')}`);
-const everywhere = (status) => [status, status];
+async function tap() {
+  button.dispatch('click', {});
+  await settle();
+}
 
-test('every screen shows the same sync status, for entries and plans together', async () => {
+function typePlan(text) {
+  planText.value = text;
+  planText.dispatch('input', {});
+}
+
+const shown = () => `${button.getAttribute('data-sync')}: ${button.getAttribute('aria-label')}`;
+
+test('one sync status covers entries and plans', async () => {
   await open();
-  assertEqual(shown(), everywhere('synced: Synced'));
+  assertEqual(shown(), 'synced: Synced');
   isDown = true;
   await syncPlan();
-  assertEqual(shown(), everywhere('failed: Sync failed'), 'a plan problem shows on all screens');
+  assertEqual(shown(), 'failed: Sync failed', 'only the plan failed');
   isDown = false;
   await syncPlan();
   isDown = true;
   bodyWeights.add({ weight: 63 });
   await sync();
-  assertEqual(shown(), everywhere('failed: Sync failed'), 'an unsent entry shows on the plan too');
+  assertEqual(shown(), 'failed: Sync failed', 'only the entries failed');
 });
 
-test('tapping the status syncs entries and plans', async () => {
+test('tapping the sync status syncs entries and plans', async () => {
+  await open();
+  await enterPlan();
+  isDown = true;
+  bodyWeights.add({ weight: 64 });
+  typePlan('# Written offline');
+  await syncAll();
+  isDown = false;
+  button.dispatch('click', {});
+  assertEqual(shown(), 'syncing: Syncing…');
+  await settle();
+  assertEqual(shown(), 'synced: Synced');
+  assertEqual(atob(files['data/bodyweight.csv'].content).includes(',64'), true, 'entry sent');
+  assertEqual(atob(files[today].content), '# Written offline', 'plan sent');
+});
+
+test('the sync status tells being offline from a failure', async () => {
   await open();
   isDown = true;
-  await Promise.all([sync(), syncPlan()]);
+  navigator.onLine = false;
+  bodyWeights.add({ weight: 65 });
+  await syncAll();
+  assertEqual(shown(), 'failed: Offline');
+  navigator.onLine = true;
   isDown = false;
-  buttons[1].dispatch('click', {});
-  assertEqual(shown(), everywhere('syncing: Syncing…'));
-  await settle();
-  assertEqual(shown(), everywhere('synced: Synced'));
+  await tap();
+  assertEqual(shown(), 'synced: Synced');
+});
+
+test('changes waiting to be sent show as not synced', async () => {
+  await open();
+  await enterPlan();
+  typePlan('# Still typing');
+  assertEqual(shown(), 'pending: Not synced');
+  await tap();
+  assertEqual(shown(), 'synced: Synced');
+});
+
+test('tapping the sync status opens the plan day that has two versions', async () => {
+  await open();
+  await enterPlan();
+  typePlan('# Mine');
+  changeElsewhere(today, btoa('# Theirs'));
+  location.hash = '#body-weight';
+  await tap();
+  assertEqual([shown(), location.hash], ['failed: 2 versions', '#body-weight']);
+  await tap();
+  assertEqual([location.hash, element('plan-date').value], ['#plan', formatIsoDate(new Date())]);
+  typePlan('# Theirs');
+  await syncPlan();
+  assertEqual(shown(), 'synced: Synced');
+});
+
+test('without a repository there is no sync status', async () => {
+  await open();
+  updateSettings({ token: '' });
+  assertEqual(button.hidden, true);
+  updateSettings({ token: 'token' });
+  assertEqual(button.hidden, false);
 });
