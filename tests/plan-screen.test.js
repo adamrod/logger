@@ -1,6 +1,7 @@
+import { checkinOf, saveNote } from '../js/checkin.js';
 import { onChange } from '../js/events.js';
 import { formatIsoDate, parseDateValue } from '../js/format.js';
-import { enterPlan, initPlan, renderPlan, revealMarks } from '../js/plan-screen.js';
+import { enterPlan, initPlan, renderPlan, revealDay } from '../js/plan-screen.js';
 import { addDays, addWeeks, dayPath, weekStart } from '../js/plan.js';
 import { sets } from '../js/store.js';
 import { nextUndo } from '../js/undo.js';
@@ -280,9 +281,30 @@ test('undoing a mark shows the day it was made on', async () => {
   click('plan-sessions', { action: 'mark', day: formatIsoDate(today), training: 'Rest', phase: '', item: 'Splits', status: 'open' });
   assertEqual(shown().includes('Splits: done'), true, 'marked');
   await pick(addDays(today, -1));
-  revealMarks(nextUndo());
+  revealDay(nextUndo());
   await settle();
   assertEqual([element('plan-date').value, shown().includes('Splits: open')], [formatIsoDate(today), true]);
+});
+
+test('undoing a check-in shows its day', async () => {
+  openPlan();
+  await pick(today);
+  saveNote(formatIsoDate(today), 'sore');
+  await pick(addDays(today, -1));
+  revealDay(nextUndo());
+  await settle();
+  assertEqual([element('plan-date').value, checkinOf(formatIsoDate(today))], [formatIsoDate(today), undefined]);
+});
+
+test('the check-in is hidden on days ahead and while editing the plan', async () => {
+  openPlan();
+  await pick(addDays(today, 1));
+  assertEqual(element('checkin').hidden, true, 'day ahead');
+  await pick(today);
+  assertEqual(element('checkin').hidden, false, 'today');
+  await toggleEditing();
+  assertEqual(element('checkin').hidden, true, 'editing');
+  await toggleEditing();
 });
 
 test('days ahead cannot be marked yet', async () => {

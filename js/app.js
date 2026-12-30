@@ -14,7 +14,7 @@ import { forgetLoggedNames } from './exercises.js';
 import { initGoals, renderGoals, revealGoals } from './goals-screen.js';
 import { initKeepAwake } from './keep-awake.js';
 import { currentExercise, initLog, logPlanned, renderLog, revealSets } from './log-screen.js';
-import { enterPlan, initPlan, renderPlan, revealMarks, syncPlan } from './plan-screen.js';
+import { enterPlan, initPlan, renderPlan, revealDay, syncPlan } from './plan-screen.js';
 import { initSettings, renderSettings } from './settings-screen.js';
 import { initAutoSync } from './sync.js';
 import { initSyncStatus, renderSyncStatus } from './sync-status.js';
@@ -58,7 +58,7 @@ const PARENT_TABS = {
   competition: 'climb',
 };
 const REVEALERS = {
-  plan: revealMarks, goals: revealGoals, log: revealSets, climb: revealClimbs, competition: revealCompetition, 'body-weight': revealWeights,
+  plan: revealDay, goals: revealGoals, log: revealSets, climb: revealClimbs, competition: revealCompetition, 'body-weight': revealWeights,
 };
 
 let current = null;

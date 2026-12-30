@@ -1,4 +1,5 @@
 import { markPressed } from './chart-controls.js';
+import { initCheckin, showCheckin } from './checkin-card.js';
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
@@ -9,7 +10,7 @@ import { markNext } from './plan-marks.js';
 import { startLine, trackDay } from './plan-progress.js';
 import { dayHtml } from './plan-view.js';
 import { getSettings, isSyncConfigured } from './settings.js';
-import { planMarks } from './store.js';
+import { checkins, planMarks } from './store.js';
 
 const STORAGE_KEY = 'logger.plan-days';
 const PLACE_KEY = 'logger.plan-place';
@@ -17,6 +18,7 @@ const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
 const EMPTY_PLAN = { text: '', draft: null, isConflicted: false };
 const SWIPE_SETTLE_MS = 100;
 const DAY_SWIPE_PX = 50;
+const DAY_LOGS = [planMarks, checkins];
 
 const titleEl = document.getElementById('plan-title');
 const stepsEl = document.getElementById('plan-steps');
@@ -64,6 +66,7 @@ const isSelectedWeekShown = () => weekStart(selected).getTime() === monday.getTi
 const isNewDay = () => readPlace().seenOn !== formatIsoDate(new Date());
 
 export function initPlan(onLogPlanned) {
+  initCheckin();
   textInput.addEventListener('input', () => setDraft(textInput.value));
   textInput.addEventListener('change', syncPlan);
   syncEl.addEventListener('click', () => (conflictedPath() ? showConflict() : syncPlan()));
@@ -110,6 +113,7 @@ export function renderPlan() {
   sessionsEl.hidden = isEditing;
   conflictEl.hidden = !isChoosing();
   markPressed(versionsEl, 'version', shownVersion);
+  showCheckin(isTracked() && !isEditing ? selected : null);
   const sessions = linkPlan(parseDay(shownText()));
   showSessions(dayHtml(isTracked() ? trackDay(sessions, selected) : sessions, { open: openIndexes(sessions) }));
   editorEl.hidden = !isEditing;
@@ -149,9 +153,9 @@ function showTodaysExercise(name) {
   return synced;
 }
 
-export function revealMarks(step) {
-  const mark = step.parts.filter(({ target }) => target === planMarks).flatMap(({ from, to }) => [...from, ...to])[0];
-  if (mark) showDay(parseDateValue(mark.day));
+export function revealDay(step) {
+  const entry = step.parts.filter(({ target }) => DAY_LOGS.includes(target)).flatMap(({ from, to }) => [...from, ...to])[0];
+  if (entry) showDay(parseDateValue(entry.day));
   step.apply();
 }
 

@@ -1,4 +1,4 @@
-const VERSION = 180;
+const VERSION = 181;
 const CACHE = `logger-v${VERSION}`;
 const SERVER_CLOCK_SPREAD_MS = 20_000;
 const APP_SHELL = [
@@ -18,6 +18,8 @@ const APP_SHELL = [
   'js/calendar.js',
   'js/climb-analysis-screen.js',
   'js/chart-controls.js',
+  'js/checkin-card.js',
+  'js/checkin.js',
   'js/chip-row.js',
   'js/climb-calendar-screen.js',
   'js/climb-charts.js',

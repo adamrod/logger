@@ -81,7 +81,23 @@ export const goals = createEntryLog({
   fillsTimestamps: true,
 });
 
-export const entryLogs = [sets, bodyWeights, bodyWeightGoals, notes, climbs, gyms, competitions, competitionAttempts, planMarks, goals];
+export const checkinItems = createEntryLog({
+  file: 'checkin-items.csv',
+  columns: ['timestamp', 'item', 'scale'],
+  numbers: [],
+  keys: { entries: 'logger.v2.checkin-items.csv', sync: 'logger.v2.checkin-items-sync' },
+  fillsTimestamps: true,
+});
+
+export const checkins = createEntryLog({
+  file: 'checkins.csv',
+  columns: ['timestamp', 'day', 'scores', 'note'],
+  numbers: [],
+  keys: { entries: 'logger.v2.checkins.csv', sync: 'logger.v2.checkins-sync' },
+  fillsTimestamps: true,
+});
+
+export const entryLogs = [sets, bodyWeights, bodyWeightGoals, notes, climbs, gyms, competitions, competitionAttempts, planMarks, goals, checkinItems, checkins];
 
 const exerciseList = createUndoableValue(KEYS.exercises, EMPTY_LIST);
 const variantLists = createUndoableValue(KEYS.variants, {});

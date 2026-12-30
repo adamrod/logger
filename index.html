@@ -732,6 +732,26 @@
           <button type="button" class="chip" data-action="keep-version">Keep this</button>
         </div>
       </section>
+      <section class="checkin" id="checkin" aria-label="Check-in" hidden>
+        <button type="button" class="plan-session-name" id="checkin-toggle" data-action="toggle">
+          <span>Check-in</span>
+          <span class="plan-details checkin-summary" id="checkin-summary"></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="checkin-body" id="checkin-body">
+          <div id="checkin-rows"></div>
+          <input class="input" id="checkin-note" placeholder="Note" aria-label="Note" autocomplete="off" enterkeyhint="done">
+          <div class="checkin-add" id="checkin-add">
+            <input class="input" id="checkin-name" placeholder="Track something new" aria-label="Track something new" maxlength="30"
+              autocomplete="off" enterkeyhint="done">
+            <div class="chips">
+              <button type="button" class="chip" id="checkin-add-pain" data-action="track" data-scale="pain">+ Pain 0–10</button>
+              <button type="button" class="chip" id="checkin-add-rating" data-action="track" data-scale="rating">+ Rating 1–5</button>
+            </div>
+          </div>
+          <button type="button" class="btn-text checkin-edit" id="checkin-edit" data-action="edit"></button>
+        </div>
+      </section>
       <div class="plan-sessions" id="plan-sessions"></div>
       <div class="plan-editor" id="plan-editor" hidden>
         <textarea class="plan-text" id="plan-text" aria-label="Day plan" spellcheck="false" autocapitalize="sentences"

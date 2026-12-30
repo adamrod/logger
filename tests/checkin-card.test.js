@@ -1,0 +1,91 @@
+import { showCheckin } from '../js/checkin-card.js';
+import { checkinOf, saveNote, trackedItems } from '../js/checkin.js';
+import { onChange } from '../js/events.js';
+import { formatIsoDate } from '../js/format.js';
+import { addDays } from '../js/plan.js';
+import { resetCheckins } from './checkin.test.js';
+import { assertEqual, test } from './harness.js';
+import { element } from './setup.js';
+
+const today = new Date();
+const yesterday = addDays(today, -1);
+let isStarted = false;
+let shownDate = null;
+
+function open(date, items) {
+  if (!isStarted) {
+    isStarted = true;
+    onChange(() => { if (shownDate) showCheckin(shownDate); });
+  }
+  shownDate = null;
+  showCheckin(null);
+  if (items) resetCheckins(items);
+  shownDate = date;
+  showCheckin(date);
+}
+
+const tap = (action, data = {}) => element('checkin').dispatch('click', { target: { closest: () => ({ dataset: { action, ...data } }) } });
+const tapScore = (item, max, score) => tap('score', { item, max: String(max), score: String(score) });
+const isOpen = () => !element('checkin-body').hidden && element('checkin-toggle').getAttribute('aria-expanded') === 'true';
+const isShown = () => !element('checkin').hidden;
+const summary = () => element('checkin-summary').textContent;
+const rows = () => element('checkin-rows').innerHTML;
+
+function type(id, text) {
+  element(id).value = text;
+  element(id).dispatch('input', {});
+}
+
+test('the check-in is open until every item is scored, then folds into a summary', () => {
+  open(today, { Elbow: 'pain', Energy: 'rating' });
+  assertEqual([isShown(), isOpen(), summary()], [true, true, 'How do you feel?']);
+  tapScore('Elbow', 10, 0);
+  assertEqual([isOpen(), summary()], [true, 'Elbow 0']);
+  tapScore('Energy', 5, 4);
+  assertEqual([isOpen(), summary()], [false, 'Elbow 0 · Energy 4']);
+  tap('toggle');
+  type('checkin-note', 'slept badly');
+  assertEqual([isOpen(), summary()], [true, 'Elbow 0 · Energy 4 · slept badly']);
+  shownDate = null;
+});
+
+test('items can be added and removed on the card', () => {
+  open(today, { Elbow: 'pain' });
+  tapScore('Elbow', 10, 0);
+  tap('toggle');
+  tap('edit');
+  assertEqual([element('checkin-add').hidden, element('checkin-note').hidden, element('checkin-add-pain').disabled], [false, true, true]);
+  type('checkin-name', 'Shoulder <left>');
+  assertEqual(element('checkin-add-pain').disabled, false);
+  tap('track', { scale: 'pain' });
+  tap('untrack', { id: trackedItems()[0].id });
+  assertEqual([trackedItems().map(({ item }) => item), element('checkin-name').value, rows().includes('Shoulder &lt;left&gt;')], [['Shoulder <left>'], '', true]);
+  tap('edit');
+  assertEqual([isOpen(), element('checkin-edit').textContent], [true, 'Edit items'], 'the new item is still to be scored');
+  shownDate = null;
+});
+
+test('a past day shows its check-in folded, and nothing without one', () => {
+  open(yesterday, { Elbow: 'pain' });
+  assertEqual(isShown(), false);
+  saveNote(formatIsoDate(yesterday), 'tired');
+  assertEqual([isShown(), isOpen(), summary()], [true, false, 'tired']);
+  shownDate = null;
+});
+
+test('a note typed on one day does not leak into the next', () => {
+  open(yesterday, { Elbow: 'pain' });
+  saveNote(formatIsoDate(yesterday), 'tired');
+  element('checkin-note').focus();
+  shownDate = today;
+  showCheckin(today);
+  assertEqual([element('checkin-note').value, checkinOf(formatIsoDate(today))], ['', undefined]);
+  element('checkin-note').blur();
+  shownDate = null;
+});
+
+test('nothing tracked keeps the card folded', () => {
+  open(today, {});
+  assertEqual([isShown(), isOpen()], [true, false]);
+  shownDate = null;
+});
