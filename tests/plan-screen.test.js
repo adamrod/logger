@@ -65,7 +65,7 @@ function step(count) {
 }
 
 function toggleEditing() {
-  element('plan-edit').dispatch('click', {});
+  element(element('plan-editor').hidden === false ? 'plan-done' : 'plan-edit').dispatch('click', {});
   return settle();
 }
 
@@ -123,6 +123,7 @@ test('swiping the strip to the next week shows and loads it, keeping the chosen 
   assertEqual(strip.innerHTML.includes('aria-pressed="true"'), true, 'chosen day still marked');
   assertEqual(requests.length, 8, 'next week loaded, and today kept fresh for the Sets screen');
   assertEqual(strip.scrollLeft, 390, 'back on the middle week');
+  assertEqual([element('plan-head').hidden, element('plan-day-title').textContent.length > 0], [false, true], 'the chosen day is named, as the strip no longer shows it');
   delete strip.clientWidth;
   await pick(today);
 });
@@ -136,7 +137,7 @@ test('after swiping away, the arrows step from the shown week and Today leads ba
   assertEqual(element('plan-date').value, formatIsoDate(addWeeks(today, 3)), 'same weekday a week past the shown one');
   element('plan-today').dispatch('click', {});
   await settle();
-  assertEqual([element('plan-date').value, element('plan-today').hidden], [formatIsoDate(today), true], 'back on today');
+  assertEqual([element('plan-date').value, element('plan-today').hidden, element('plan-head').hidden], [formatIsoDate(today), true, true], 'back on today, named only by the strip');
   delete element('plan-strip').clientWidth;
 });
 
@@ -382,7 +383,7 @@ test('stepping weeks keeps the weekday, and the calendar picks any day', async (
   element('plan-date').dispatch('change', {});
   await settle();
   assertEqual(element('plan-title').textContent.length > 0, true, 'week shown');
-  assertEqual(element('plan-day-title').textContent.length > 0, true, 'day shown');
+  assertEqual(element('plan-head').hidden, true, 'the strip alone names the day');
   assertEqual(element('plan-date').value, formatIsoDate(addDays(monday, 9)), 'that day selected');
 });
 

@@ -703,6 +703,7 @@
           </button>
         </div>
         <div class="plan-tools">
+          <button type="button" class="btn-text plan-today" id="plan-today" hidden>Today</button>
           <a class="icon-button" href="#goals" aria-label="Goals"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4.5 3 4.5H6"/></svg></a>
           <div class="sync-state" id="plan-sync" hidden>
             <span class="sync-text" id="plan-sync-text"></span>
@@ -730,15 +731,11 @@
           <input class="checkin-note" id="checkin-note" placeholder="Add a note" aria-label="Note" autocomplete="off" enterkeyhint="done">
         </div>
       </section>
-      <div class="plan-head">
+      <div class="plan-head" id="plan-head" hidden>
         <h2 class="label" id="plan-day-title"></h2>
-        <div class="plan-actions">
-          <button type="button" class="btn-text plan-today" id="plan-today" hidden>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-            Today
-          </button>
-          <button type="button" class="btn-text plan-cancel" id="plan-cancel" hidden>Cancel</button>
-          <button type="button" class="btn-text plan-edit" id="plan-edit" aria-describedby="plan-day-title">Edit</button>
+        <div class="plan-actions" id="plan-actions">
+          <button type="button" class="btn-text plan-cancel" id="plan-cancel">Cancel</button>
+          <button type="button" class="btn-text" id="plan-done">Done</button>
         </div>
       </div>
       <section class="plan-conflict" id="plan-conflict" aria-label="Changed elsewhere" hidden>
@@ -752,6 +749,7 @@
         </div>
       </section>
       <div class="plan-sessions" id="plan-sessions"></div>
+      <button type="button" class="btn-text plan-edit" id="plan-edit">Edit plan</button>
       <div class="plan-editor" id="plan-editor" hidden>
         <textarea class="plan-text" id="plan-text" aria-label="Day plan" spellcheck="false" autocapitalize="sentences"
           placeholder="# Climb, Murall, 2 h&#10;Warm up well.&#10;&#10;## Main&#10;- Boulders grade 6: 4 × 4 tries&#10;&#10;# Rehab&#10;- Wrist curls: 3 × 6"></textarea>

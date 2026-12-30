@@ -97,6 +97,7 @@ function render() {
   addForm.hidden = !isEditing;
   addButton.disabled = !canTrack(nameInput.value);
   editButton.textContent = isEditing ? 'Done' : 'Edit';
+  editButton.classList.toggle('is-editing', isEditing);
   editButton.hidden = !isOpen;
 }
 
