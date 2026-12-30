@@ -307,6 +307,19 @@ test('the check-in is hidden on days ahead and while editing the plan', async ()
   await toggleEditing();
 });
 
+test('only one Edit is offered at a time', async () => {
+  openPlan();
+  await pick(today);
+  const editsShown = () => [!element('plan-edit').hidden, !element('checkin-edit').hidden];
+  assertEqual(editsShown(), [true, false], 'folded');
+  click('checkin', { action: 'toggle' });
+  assertEqual(editsShown(), [false, true], 'open');
+  await pick(addDays(today, 1));
+  assertEqual(element('plan-edit').hidden, false, 'another day');
+  await pick(today);
+  assertEqual(editsShown(), [true, false], 'folded again');
+});
+
 test('days ahead cannot be marked yet', async () => {
   openPlan();
   files[dayPath(addDays(today, 1))] = '# Rest\n- Splits';

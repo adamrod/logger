@@ -1,7 +1,7 @@
 import {
   canTrack, checkinOf, noteOf, questionsFor, saveNote, toggleScore, trackedItems, trackItem, untrackItem,
 } from './checkin.js';
-import { onAction } from './events.js';
+import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate } from './format.js';
 import { REMOVE_ICON } from './icons.js';
 import { markBoxHtml } from './plan-view.js';
@@ -30,11 +30,14 @@ const isToday = () => day === formatIsoDate(new Date());
 const isScored = ({ score }) => score !== undefined;
 const isDueToday = (questions) => isToday() && !questions.every(isScored);
 
+export const isCheckinOpen = () => isOpen && !cardEl.hidden;
+
 export function initCheckin() {
   onAction([cardEl], {
     toggle: () => {
       isOpen = !isOpen;
-      render();
+      isEditing = false;
+      notifyChange();
     },
     score: ({ item, score }) => scoreItem(item, score),
     edit: () => {
@@ -55,7 +58,7 @@ function scoreItem(item, score) {
   toggleScore(day, item, score);
   const isFinished = wasDue && !isDueToday(questionsFor(day));
   if (isFinished) isOpen = false;
-  render();
+  notifyChange();
 }
 
 function addItem(event) {
@@ -93,7 +96,8 @@ function render() {
   if (document.activeElement !== noteInput) noteInput.value = noteOf(day);
   addForm.hidden = !isEditing;
   addButton.disabled = !canTrack(nameInput.value);
-  editButton.textContent = isEditing ? 'Done' : 'Edit items';
+  editButton.textContent = isEditing ? 'Done' : 'Edit';
+  editButton.hidden = !isOpen;
 }
 
 function renderMark(questions) {

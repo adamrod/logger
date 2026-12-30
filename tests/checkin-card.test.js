@@ -94,7 +94,7 @@ test('items can be added and removed on the card', () => {
   tap('untrack', { id: trackedItems()[0].id });
   assertEqual([trackedItems().map(({ item }) => item), element('checkin-name').value, rows().includes('Shoulder &lt;left&gt;')], [['Shoulder <left>'], '', true]);
   tap('edit');
-  assertEqual([isOpen(), element('checkin-edit').textContent], [true, 'Edit items'], 'the new item is still to be scored');
+  assertEqual([isOpen(), element('checkin-edit').textContent], [true, 'Edit'], 'the new item is still to be scored');
   shownDate = null;
 });
 

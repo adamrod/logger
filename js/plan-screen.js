@@ -1,5 +1,5 @@
 import { markPressed } from './chart-controls.js';
-import { initCheckin, showCheckin } from './checkin-card.js';
+import { initCheckin, isCheckinOpen, showCheckin } from './checkin-card.js';
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate, formatLongDay, formatWeekday, isToday, parseDateValue } from './format.js';
 import { isConflict, readFile, writeFile } from './github.js';
@@ -106,14 +106,14 @@ export function renderPlan() {
   renderStrip();
   dayTitleEl.textContent = formatLongDay(selected);
   todayButton.hidden = isEditing || (isToday(selected) && isSelectedWeekShown());
-  editButton.hidden = isChoosing();
+  showCheckin(isTracked() && !isEditing ? selected : null);
+  editButton.hidden = isChoosing() || isCheckinOpen();
   editButton.textContent = isEditing ? 'Done' : 'Edit';
   editButton.classList.toggle('is-editing', isEditing);
   cancelButton.hidden = !isEditing;
   sessionsEl.hidden = isEditing;
   conflictEl.hidden = !isChoosing();
   markPressed(versionsEl, 'version', shownVersion);
-  showCheckin(isTracked() && !isEditing ? selected : null);
   const sessions = linkPlan(parseDay(shownText()));
   showSessions(dayHtml(isTracked() ? trackDay(sessions, selected) : sessions, { open: openIndexes(sessions) }));
   editorEl.hidden = !isEditing;
