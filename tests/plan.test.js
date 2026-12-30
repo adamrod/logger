@@ -31,12 +31,14 @@ test('a week runs Monday to Sunday and steps by seven days', () => {
   ].join());
 });
 
-test('a week reads as its date range, with the year only outside this year', () => {
+test('a week reads as its date range, with the year only when it is another one and far away', () => {
   const today = new Date(2026, 10, 25);
   assertEqual(formatWeek(new Date(2026, 10, 23), today), '23–29 Nov');
   assertEqual(formatWeek(new Date(2026, 10, 30), today), '30 Nov – 6 Dec');
-  assertEqual(formatWeek(new Date(2025, 10, 17), today), '17–23 Nov 2025');
+  assertEqual(formatWeek(new Date(2025, 10, 17), today), '17–23 Nov ’25');
   assertEqual(formatWeek(new Date(2025, 11, 29), today), '29 Dec – 4 Jan');
+  assertEqual(formatWeek(new Date(2027, 0, 4), today), '4–10 Jan');
+  assertEqual(formatWeek(new Date(2027, 5, 28), today), '28 Jun – 4 Jul ’27');
 });
 
 test('each top heading starts a session, its name before the first comma', () => {

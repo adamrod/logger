@@ -12,4 +12,12 @@ export const ADD_ICON = icon('<path d="M12 5v14M5 12h14"/>');
 
 export const SKIP_ICON = icon('<path d="M7 12h10"/>');
 
+const CLOUD = '<path d="M18 10h-1.3A7.5 7.5 0 1 0 9 19.5h9a4.75 4.75 0 0 0 0-9.5z"/>';
+
+export const CLOUD_ICON = icon(CLOUD);
+
+export const CLOUD_CHECK_ICON = icon(`${CLOUD}<path d="M8.5 13.5l2.5 2.5 4-4.5"/>`);
+
+export const CLOUD_ALERT_ICON = icon(`${CLOUD}<path d="M11.5 9v4M11.5 16v.01"/>`);
+
 export const CHECK_ICON = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>');

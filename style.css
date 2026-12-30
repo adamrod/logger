@@ -635,7 +635,7 @@ li:first-child > .option-new { border-top: none; }
 @keyframes press-still { from { background: var(--divider); color: var(--text); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-new, .is-new::before, .is-leaving, .is-changed, :is(.variant-chips .chip, .plan-planned).is-changed::before { animation: none; }
+  .plan-sync, .is-new, .is-new::before, .is-leaving, .is-changed, :is(.variant-chips .chip, .plan-planned).is-changed::before { animation: none; }
   .step-btn:active:not(:disabled) { transform: none; }
   .stopwatch-button.is-pressed { animation-name: press-still; }
 }
@@ -681,13 +681,18 @@ li:first-child > .option-new { border-top: none; }
 }
 
 .plan-bar { display: flex; align-items: center; justify-content: space-between; }
-.plan-steps { display: flex; align-items: center; min-width: 0; margin-left: -12px; }
-.plan-steps .icon-button { flex: none; }
-.plan-tools { flex: none; display: flex; align-items: center; }
-.plan-tools .sync-state { flex-direction: column; align-items: flex-end; line-height: 18px; }
-.plan-tools .sync-button { height: auto; margin: 0; padding: 0; line-height: inherit; }
+.plan-steps { flex: 1; display: flex; align-items: center; min-width: 0; margin-left: -12px; }
+.plan-steps .icon-button { flex: none; width: 36px; }
+.plan-tools { flex: none; display: flex; align-items: center; margin-right: -12px; }
+.plan-tools .icon-button { width: 40px; }
+.plan-today { padding: 0 8px; }
+.plan-today[hidden] { display: block !important; visibility: hidden; }
+.plan-sync.is-failed { color: var(--text); }
+.plan-sync.is-syncing { animation: sync-pulse 1.2s ease-in-out infinite; }
+@keyframes sync-pulse { 50% { opacity: 0.35; } }
+.plan-sync .icon { display: block; }
 #plan-title { overflow: hidden; text-overflow: ellipsis; }
-.plan-pick { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; height: 44px; padding: 0 4px; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.plan-pick { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 44px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .plan-pick .icon { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .plan-date { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
 
@@ -735,7 +740,6 @@ li:first-child > .option-new { border-top: none; }
 .plan-head { display: flex; align-items: center; min-height: 20px; }
 .plan-actions { display: flex; margin: -8px -12px -8px auto; }
 .plan-cancel { color: var(--muted); }
-.plan-today:not([hidden]) ~ .sync-state.is-synced { display: none; }
 .plan-edit { flex: none; align-self: flex-start; margin-left: -12px; color: var(--muted); }
 
 .plan-sessions { flex: 1 0 auto; touch-action: pan-y; display: flex; flex-direction: column; margin: 0 calc(-1 * var(--gutter)); font-size: 15px; line-height: 20px; }

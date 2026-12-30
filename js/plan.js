@@ -1,4 +1,4 @@
-import { formatIsoDate, formatShortDay } from './format.js';
+import { DAY_MS, formatIsoDate, formatShortDay } from './format.js';
 
 const SESSION = /^#\s+(.*)$/;
 const PHASE = /^##\s+(.*)$/;
@@ -6,6 +6,7 @@ const ITEM = /^(\s*)[-*]\s+(.*)$/;
 const PLANNED_SET = /(\d+)( s)? × (\d+(?:\.\d+)?) kg/;
 const PLANNED_COUNT = /\bsets? of (?:\d+–)?(\d+)\b(?! min)( s\b)?/;
 const PLANNED_SETS = /(\d+)(?:–\d+)? sets? of\b/;
+const HALF_YEAR_MS = 182 * DAY_MS;
 const SIDE = /^(left|right)$/i;
 
 export const weekStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
@@ -25,7 +26,8 @@ export function formatWeek(monday, today) {
   const range = monday.getMonth() === sunday.getMonth()
     ? `${monday.getDate()}–${formatShortDay(sunday)}`
     : `${formatShortDay(monday)} – ${formatShortDay(sunday)}`;
-  return sunday.getFullYear() === today.getFullYear() ? range : `${range} ${sunday.getFullYear()}`;
+  const isNear = Math.abs(sunday - today) < HALF_YEAR_MS;
+  return isNear || sunday.getFullYear() === today.getFullYear() ? range : `${range} ’${String(sunday.getFullYear()).slice(-2)}`;
 }
 
 export function parseDay(text) {
