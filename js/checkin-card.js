@@ -1,5 +1,5 @@
 import {
-  canTrack, checkinOf, noteOf, questionsFor, saveNote, toggleScore, trackedItems, trackItem, untrackItem,
+  canTrack, checkinOf, noteOf, questionsFor, renameItem, saveNote, toggleScore, trackedItems, trackItem, untrackItem,
 } from './checkin.js';
 import { notifyChange, onAction } from './events.js';
 import { escapeHtml, formatIsoDate } from './format.js';
@@ -47,6 +47,8 @@ export function initCheckin() {
     },
     untrack: ({ id }) => untrackItem(id),
   });
+  rowsEl.addEventListener('change', ({ target }) => rename(target));
+  rowsEl.addEventListener('keydown', blurOnEnter);
   noteInput.addEventListener('input', () => saveNote(day, noteInput.value));
   noteInput.addEventListener('keydown', blurOnEnter);
   nameInput.addEventListener('input', render);
@@ -59,6 +61,12 @@ function scoreItem(item, score) {
   const isFinished = wasDue && !isDueToday(questionsFor(day));
   if (isFinished) isOpen = false;
   notifyChange();
+}
+
+function rename({ dataset, value }) {
+  renameItem(dataset.id, value);
+  shownRows = '';
+  render();
 }
 
 function addItem(event) {
@@ -137,7 +145,8 @@ function questionHtml({ item, score, previous }) {
 
 function trackedHtml({ id, item }) {
   const name = escapeHtml(item);
-  return `<div class="checkin-item"><span>${name}</span>
+  return `<div class="checkin-item">
+    <input class="checkin-item-name" value="${name}" data-id="${escapeHtml(id)}" aria-label="Rename ${name}" maxlength="30" autocomplete="off" enterkeyhint="done">
     <button type="button" class="icon-button" data-action="untrack" data-id="${escapeHtml(id)}" aria-label="Stop tracking ${name}">${REMOVE_ICON}</button></div>`;
 }
 

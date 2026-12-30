@@ -16,6 +16,8 @@ export const trackedItems = () => checkinItems.getEntries()
 
 const partsOf = (checkin) => (checkin?.scores ?? '').split(SEPARATOR).filter(Boolean);
 
+const scoreText = (item, score) => `${item} ${score}/10`;
+
 function parseScore(part) {
   const [, item, score] = part.match(SCORE) ?? [];
   return { item, score };
@@ -47,7 +49,7 @@ export function toggleScore(day, item, score) {
   const checkin = checkinOf(day);
   const others = partsOf(checkin).filter((part) => parseScore(part).item !== item);
   const isCleared = scoreIn(checkin, item) === score;
-  const scores = isCleared ? others : [...others, `${item} ${score}/10`];
+  const scores = isCleared ? others : [...others, scoreText(item, score)];
   saveCheckin(day, { scores: scores.join(SEPARATOR) });
 }
 
@@ -66,16 +68,40 @@ const cleanName = (name) => name.replaceAll(SEPARATOR, ' ').replace(/\s+/g, ' ')
 
 const isSameName = (name) => (other) => other.toLowerCase() === name.toLowerCase();
 
-export function canTrack(name) {
+export const canTrack = (name) => isFreeName(name, trackedItems());
+
+function isFreeName(name, others) {
   const item = cleanName(name);
-  return item !== '' && !trackedItems().some((tracked) => isSameName(item)(tracked.item));
+  return item !== '' && !others.some((other) => isSameName(item)(other.item));
+}
+
+function spellingUsed(name, exceptItem) {
+  const item = cleanName(name);
+  const usedNames = checkins.getEntries().flatMap(scoresOf).map((scored) => scored.item).filter((used) => used !== exceptItem);
+  return usedNames.findLast(isSameName(item)) ?? item;
 }
 
 export function trackItem(name) {
   if (!canTrack(name)) return;
-  const item = cleanName(name);
-  const usedNames = checkins.getEntries().flatMap(scoresOf).map((scored) => scored.item);
-  checkinItems.add({ item: usedNames.findLast(isSameName(item)) ?? item });
+  checkinItems.add({ item: spellingUsed(name) });
+}
+
+export function renameItem(id, name) {
+  const tracked = trackedItems();
+  const from = tracked.find((item) => item.id === id)?.item;
+  if (!from || !isFreeName(name, tracked.filter((item) => item.id !== id))) return;
+  const to = spellingUsed(name, from);
+  undoable(() => {
+    checkinItems.update(id, { item: to });
+    checkins.updateEach((checkin) => renamedScores(checkin, from, to));
+  });
+}
+
+function renamedScores(checkin, from, to) {
+  const score = scoreIn(checkin, from);
+  if (score === undefined) return {};
+  const others = partsOf(checkin).filter((part) => ![from, to].includes(parseScore(part).item));
+  return { scores: [...others, scoreText(to, score)].join(SEPARATOR) };
 }
 
 export const untrackItem = (id) => checkinItems.remove(id);

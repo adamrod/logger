@@ -796,12 +796,15 @@ li:first-child > .option-new { border-top: none; }
 .checkin-score[aria-pressed="true"] { font-weight: 700; color: var(--bg); }
 .checkin-score[aria-pressed="true"]::before { content: ''; position: absolute; z-index: -1; width: 32px; height: 32px; border-radius: 50%; background: var(--text); }
 .checkin-item { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-right: -12px; }
+.checkin-item-name { flex: 1; min-width: 0; height: 36px; padding: 0; border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: none; font-size: 16px; }
+.checkin-item-name:focus-visible { outline: none; border-color: var(--text); }
 .checkin-note { width: 100%; height: 44px; padding: 0; border: none; background: none; font-size: 16px; }
 .checkin-note::placeholder { color: var(--muted); }
 .checkin-note:focus-visible { outline: none; }
 .checkin-edit { position: absolute; top: 0; right: 44px; }
 .checkin-edit:not(.is-editing) { color: var(--muted); }
 .checkin-body { padding-bottom: 8px; }
+.checkin-body .add-form { margin-top: 10px; }
 
 .plan-editor {
   flex: 1;

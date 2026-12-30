@@ -98,6 +98,20 @@ test('items can be added and removed on the card', () => {
   shownDate = null;
 });
 
+test('an item is renamed on the card, and a refused name is put back', () => {
+  open(today, ['Elbow', 'Knee']);
+  tap('toggle');
+  tap('edit');
+  const { id } = trackedItems()[0];
+  const enterName = (value) => element('checkin-rows').dispatch('change', { target: { dataset: { id }, value } });
+  enterName('Left elbow');
+  assertEqual(rows().includes('value="Left elbow"'), true);
+  element('checkin-rows').innerHTML = 'typed';
+  enterName('Knee');
+  assertEqual([trackedItems()[0].item, rows().includes('value="Left elbow"')], ['Left elbow', true]);
+  shownDate = null;
+});
+
 test('a past day shows its check-in folded, and nothing without one', () => {
   open(yesterday, ['Elbow']);
   assertEqual(isShown(), false);

@@ -1,4 +1,4 @@
-import { canTrack, checkinOf, noteOf, questionsFor, saveNote, toggleScore, trackedItems, trackItem, untrackItem } from '../js/checkin.js';
+import { canTrack, checkinOf, noteOf, questionsFor, renameItem, saveNote, toggleScore, trackedItems, trackItem, untrackItem } from '../js/checkin.js';
 import { checkinItems, checkins } from '../js/store.js';
 import { nextUndo } from '../js/undo.js';
 import { assertEqual, test } from './harness.js';
@@ -70,6 +70,42 @@ test('the previous score is the last one given, whenever that was', () => {
   assertEqual(previousOf(DAY, 'Knee'), null);
   assertEqual(previousOf('2025-03-13', 'Knee'), { score: '2', when: '10 Mar' });
   assertEqual(previousOf('2025-03-15', 'Knee'), { score: '5', when: 'yesterday' });
+});
+
+const rename = (from, to) => renameItem(trackedItems().find(({ item }) => item === from).id, to);
+const scoresOn = (day) => checkinOf(day).scores;
+
+test('renaming an item renames its past scores too, in one undo step', () => {
+  resetCheckins(['Elbow', 'Energy']);
+  score(DAY, 'Elbow', 3);
+  score(DAY, 'Energy', 6);
+  saveNote(DAY, 'Elbow tight');
+  score(NEXT_DAY, 'Elbow', 1);
+  rename('Elbow', ' Left | elbow ');
+  assertEqual([names(), scoresOn(DAY), noteOf(DAY), scoresOn(NEXT_DAY)], [['Left elbow', 'Energy'], 'Energy 6/10|Left elbow 3/10', 'Elbow tight', 'Left elbow 1/10']);
+  assertEqual(previousOf(NEXT_DAY, 'Left elbow').score, '3', 'history continues');
+  nextUndo().apply();
+  assertEqual([names(), scoresOn(DAY), scoresOn(NEXT_DAY)], [['Elbow', 'Energy'], 'Elbow 3/10|Energy 6/10', 'Elbow 1/10']);
+});
+
+test('a rename needs a name no other item has, but may change capitals', () => {
+  resetCheckins(['Elbow', 'Knee']);
+  score(DAY, 'Elbow', 3);
+  rename('Elbow', ' ');
+  rename('Elbow', 'knee');
+  assertEqual(names(), ['Elbow', 'Knee']);
+  rename('Elbow', 'ELBOW');
+  assertEqual([names(), scoresOn(DAY)], [['ELBOW', 'Knee'], 'ELBOW 3/10']);
+});
+
+test('renaming to an old name joins both histories', () => {
+  resetCheckins(['Shoulder', 'Arm']);
+  score(DAY, 'Shoulder', 5);
+  score(NEXT_DAY, 'Shoulder', 4);
+  score(NEXT_DAY, 'Arm', 2);
+  untrack('Shoulder');
+  rename('Arm', 'shoulder');
+  assertEqual([names(), scoresOn(DAY), scoresOn(NEXT_DAY)], [['Shoulder'], 'Shoulder 5/10', 'Shoulder 2/10']);
 });
 
 test('text written by hand in the scores survives a tap', () => {

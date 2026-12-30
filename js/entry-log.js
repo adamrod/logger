@@ -142,8 +142,12 @@ export function createEntryLog({ file, columns, numbers, keys, fillsTimestamps =
     },
 
     updateWhere(matches, changes) {
-      const changed = entries.filter(matches).filter(differsFrom(changes));
-      commit(changed, changed.map((entry) => ({ ...entry, ...changes })));
+      log.updateEach((entry) => (matches(entry) ? changes : {}));
+    },
+
+    updateEach(changesOf) {
+      const changed = entries.filter((entry) => differsFrom(changesOf(entry))(entry));
+      commit(changed, changed.map((entry) => ({ ...entry, ...changesOf(entry) })));
     },
 
     remove(timestamp) {

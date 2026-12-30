@@ -10,7 +10,7 @@ import { markNext } from './plan-marks.js';
 import { startLine, trackDay } from './plan-progress.js';
 import { dayHtml } from './plan-view.js';
 import { getSettings, isSyncConfigured } from './settings.js';
-import { checkins, planMarks } from './store.js';
+import { checkinItems, checkins, planMarks } from './store.js';
 
 const STORAGE_KEY = 'logger.plan-days';
 const PLACE_KEY = 'logger.plan-place';
@@ -157,7 +157,8 @@ function showTodaysExercise(name) {
 }
 
 export function revealDay(step) {
-  const entry = step.parts.filter(({ target }) => DAY_LOGS.includes(target)).flatMap(({ from, to }) => [...from, ...to])[0];
+  const isRename = step.parts.some(({ target }) => target === checkinItems);
+  const entry = !isRename && step.parts.filter(({ target }) => DAY_LOGS.includes(target)).flatMap(({ from, to }) => [...from, ...to])[0];
   if (entry) showDay(parseDateValue(entry.day));
   step.apply();
 }

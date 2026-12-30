@@ -1,4 +1,4 @@
-import { checkinOf, saveNote } from '../js/checkin.js';
+import { checkinOf, renameItem, saveNote, toggleScore, trackedItems, trackItem, untrackItem } from '../js/checkin.js';
 import { onChange } from '../js/events.js';
 import { formatIsoDate, parseDateValue } from '../js/format.js';
 import { enterPlan, initPlan, renderPlan, revealDay } from '../js/plan-screen.js';
@@ -306,6 +306,20 @@ test('the check-in is hidden on days ahead and while editing the plan', async ()
   await toggleEditing();
   assertEqual(element('checkin').hidden, true, 'editing');
   await toggleEditing();
+});
+
+test('undoing a rename stays on the day shown', async () => {
+  openPlan();
+  await pick(today);
+  trackItem('Wrist');
+  const { id } = trackedItems().at(-1);
+  toggleScore('2025-03-10', 'Wrist', '2');
+  renameItem(id, 'Left wrist');
+  revealDay(nextUndo());
+  await settle();
+  assertEqual([element('plan-date').value, checkinOf('2025-03-10').scores], [formatIsoDate(today), 'Wrist 2/10']);
+  toggleScore('2025-03-10', 'Wrist', '2');
+  untrackItem(id);
 });
 
 test('only one Edit is offered at a time', async () => {
