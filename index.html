@@ -711,31 +711,10 @@
         </div>
       </div>
       <div class="plan-strip" id="plan-strip" role="group" aria-label="Days"></div>
-      <div class="plan-head">
-        <h2 class="label" id="plan-day-title"></h2>
-        <div class="plan-actions">
-          <button type="button" class="btn-text plan-today" id="plan-today" hidden>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-            Today
-          </button>
-          <button type="button" class="btn-text plan-cancel" id="plan-cancel" hidden>Cancel</button>
-          <button type="button" class="btn-text plan-edit" id="plan-edit">Edit</button>
-        </div>
-      </div>
-      <section class="plan-conflict" id="plan-conflict" aria-label="Changed elsewhere" hidden>
-        <p>This day was changed in two places. Which one do you want to keep?</p>
-        <div class="plan-conflict-actions">
-          <div class="toggles" id="plan-versions" role="group" aria-label="Version">
-            <button type="button" class="btn-text toggle" data-action="version" data-version="mine">My edit</button>
-            <button type="button" class="btn-text toggle" data-action="version" data-version="theirs">Other version</button>
-          </div>
-          <button type="button" class="chip" data-action="keep-version">Keep this</button>
-        </div>
-      </section>
       <section class="checkin" id="checkin" aria-label="Check-in" hidden>
-        <button type="button" class="plan-session-name" id="checkin-toggle" data-action="toggle">
-          <span>Check-in</span>
-          <span class="plan-details checkin-summary" id="checkin-summary"></span>
+        <button type="button" class="checkin-head" id="checkin-toggle" data-action="toggle">
+          <span id="checkin-mark" role="img"></span>
+          <span class="checkin-title">Check-in<span class="checkin-summary" id="checkin-summary"></span></span>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
         <div class="checkin-body" id="checkin-body">
@@ -747,6 +726,27 @@
             <button class="btn btn-primary" id="checkin-add-button">Add</button>
           </form>
           <button type="button" class="btn-text checkin-edit" id="checkin-edit" data-action="edit"></button>
+        </div>
+      </section>
+      <div class="plan-head">
+        <h2 class="label" id="plan-day-title"></h2>
+        <div class="plan-actions">
+          <button type="button" class="btn-text plan-today" id="plan-today" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+            Today
+          </button>
+          <button type="button" class="btn-text plan-cancel" id="plan-cancel" hidden>Cancel</button>
+          <button type="button" class="btn-text plan-edit" id="plan-edit" aria-describedby="plan-day-title">Edit</button>
+        </div>
+      </div>
+      <section class="plan-conflict" id="plan-conflict" aria-label="Changed elsewhere" hidden>
+        <p>This day was changed in two places. Which one do you want to keep?</p>
+        <div class="plan-conflict-actions">
+          <div class="toggles" id="plan-versions" role="group" aria-label="Version">
+            <button type="button" class="btn-text toggle" data-action="version" data-version="mine">My edit</button>
+            <button type="button" class="btn-text toggle" data-action="version" data-version="theirs">Other version</button>
+          </div>
+          <button type="button" class="chip" data-action="keep-version">Keep this</button>
         </div>
       </section>
       <div class="plan-sessions" id="plan-sessions"></div>

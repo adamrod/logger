@@ -4,6 +4,8 @@ import { doseOf } from './plan.js';
 
 const MARK_ICONS = { done: CHECK_ICON, skipped: SKIP_ICON };
 
+export const markBoxHtml = (status, progress) => `<span class="plan-mark-box">${status === 'partial' ? progress : MARK_ICONS[status] ?? ''}</span>`;
+
 export function dayHtml(sessions, { open = sessions.map((_, index) => index) } = {}) {
   if (!sessions.length) return '<p class="empty">Nothing planned</p>';
   const canCollapse = sessions.length > 1;
@@ -34,7 +36,7 @@ function markHtml({ day, training, phase, item, status, logged, planned }) {
   const progress = `${logged}/${planned}`;
   const state = status === 'partial' ? `${progress} sets` : status;
   return `<button type="button" class="plan-mark is-${status}" data-action="mark" ${placeAttributes({ day, training, phase, item })} data-status="${status}" aria-label="${escapeHtml(item)}: ${state}">
-    <span class="plan-mark-box">${status === 'partial' ? progress : MARK_ICONS[status] ?? ''}</span>
+    ${markBoxHtml(status, progress)}
   </button>`;
 }
 

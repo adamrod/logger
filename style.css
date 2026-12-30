@@ -785,13 +785,18 @@ li:first-child > .option-new { border-top: none; }
 .plan-conflict .toggles { margin: 0 0 0 -10px; }
 .plan-dose { color: var(--muted); }
 
-.checkin { flex: none; margin: 0 calc(-1 * var(--gutter)) -12px; padding: 0 var(--gutter); border-top: 1px solid var(--divider); font-size: 15px; line-height: 20px; }
-.checkin .plan-session-name > span:first-child { flex: none; }
-.checkin-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.checkin-body { display: flex; flex-direction: column; gap: 12px; }
-.checkin-question { padding-bottom: 12px; }
-.checkin-scores { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; margin-top: 6px; border: 1px solid var(--border); border-radius: 12px; }
-.checkin-score { height: 44px; padding: 0; border: none; border-radius: 11px; background: none; font-size: 16px; font-variant-numeric: tabular-nums; }
+.checkin { flex: none; padding: 0 12px; border: 1px solid var(--border); border-radius: 16px; font-size: 15px; line-height: 20px; }
+.checkin-head { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 6px 0; border: none; background: none; text-align: left; }
+.checkin-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+.checkin-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.checkin-head .icon { flex: none; transition: transform 0.2s; }
+.checkin-head > .icon { color: var(--muted); }
+.checkin-head[aria-expanded="true"] > .icon { transform: rotate(90deg); }
+.checkin-body { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.checkin-question + .checkin-question { margin-top: 12px; }
+.checkin-scores { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; margin-top: 6px; border-radius: 12px; background: var(--divider); }
+.checkin-body :is(.checkin-scores, #checkin-note, .add-form) { margin-inline: -6px; }
+.checkin-score { height: 44px; padding: 0; border: none; border-radius: 12px; background: none; font-size: 16px; font-variant-numeric: tabular-nums; }
 .checkin-score[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 700; }
 .checkin-item { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-right: -12px; }
 .checkin-edit { align-self: flex-start; margin: -8px 0 4px -12px; color: var(--muted); }

@@ -4,11 +4,13 @@ import {
 import { onAction } from './events.js';
 import { escapeHtml, formatIsoDate } from './format.js';
 import { REMOVE_ICON } from './icons.js';
+import { markBoxHtml } from './plan-view.js';
 
 const SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const cardEl = document.getElementById('checkin');
 const toggleButton = document.getElementById('checkin-toggle');
+const markEl = document.getElementById('checkin-mark');
 const summaryEl = document.getElementById('checkin-summary');
 const bodyEl = document.getElementById('checkin-body');
 const rowsEl = document.getElementById('checkin-rows');
@@ -23,7 +25,9 @@ let openedByHand = null;
 let isEditing = false;
 let shownRows = '';
 
-const isDueToday = (questions) => day === formatIsoDate(new Date()) && questions.some(({ score }) => score === undefined);
+const isToday = () => day === formatIsoDate(new Date());
+const isScored = ({ score }) => score !== undefined;
+const isDueToday = (questions) => isToday() && !questions.every(isScored);
 const isOpen = () => openedByHand ?? isDueToday(questionsFor(day));
 
 export function initCheckin() {
@@ -70,12 +74,13 @@ function startDay(nextDay) {
 }
 
 function render() {
-  const isToday = day === formatIsoDate(new Date());
-  cardEl.hidden = !day || !(isToday || checkinOf(day));
+  cardEl.hidden = !day || !(isToday() || checkinOf(day));
   if (cardEl.hidden) return;
   const questions = questionsFor(day);
   toggleButton.setAttribute('aria-expanded', isOpen());
+  renderMark(questions);
   summaryEl.textContent = summaryOf(questions);
+  summaryEl.hidden = isOpen();
   bodyEl.hidden = !isOpen();
   showRows(isEditing ? trackedItems().map(trackedHtml).join('') : questions.map(questionHtml).join(''));
   noteInput.hidden = isEditing;
@@ -85,8 +90,22 @@ function render() {
   editButton.textContent = isEditing ? 'Done' : 'Edit items';
 }
 
+function renderMark(questions) {
+  const scored = questions.filter(isScored).length;
+  const progress = `${scored}/${questions.length}`;
+  const status = statusOf(questions, scored);
+  markEl.className = `plan-mark is-${status}`;
+  markEl.setAttribute('aria-label', status === 'partial' ? `${progress} scored` : status);
+  markEl.innerHTML = markBoxHtml(status, progress);
+}
+
+function statusOf(questions, scored) {
+  if (!scored) return 'open';
+  return isDueToday(questions) ? 'partial' : 'done';
+}
+
 function summaryOf(questions) {
-  const scores = questions.filter(({ score }) => score !== undefined).map(({ item, score }) => `${item} ${score}`);
+  const scores = questions.filter(isScored).map(({ item, score }) => `${item} ${score}`);
   return [...scores, noteOf(day)].filter(Boolean).join(' · ') || 'How do you feel?';
 }
 

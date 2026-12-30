@@ -1,5 +1,5 @@
 import { showCheckin } from '../js/checkin-card.js';
-import { checkinOf, saveNote, trackedItems } from '../js/checkin.js';
+import { checkinOf, saveNote, toggleScore, trackedItems, trackItem } from '../js/checkin.js';
 import { onChange } from '../js/events.js';
 import { formatIsoDate } from '../js/format.js';
 import { addDays } from '../js/plan.js';
@@ -30,6 +30,7 @@ const submitItem = () => element('checkin-add').dispatch('submit', { preventDefa
 const isOpen = () => !element('checkin-body').hidden && element('checkin-toggle').getAttribute('aria-expanded') === 'true';
 const isShown = () => !element('checkin').hidden;
 const summary = () => element('checkin-summary').textContent;
+const mark = () => element('checkin-mark').getAttribute('aria-label');
 const rows = () => element('checkin-rows').innerHTML;
 
 function type(id, text) {
@@ -47,6 +48,26 @@ test('the check-in is open until every item is scored, then folds into a summary
   tap('toggle');
   type('checkin-note', 'slept badly');
   assertEqual([isOpen(), summary()], [true, 'Elbow 0 · Energy 4 · slept badly']);
+  shownDate = null;
+});
+
+test('the mark shows how much of the check-in is done', () => {
+  open(today, ['Elbow', 'Energy']);
+  assertEqual(mark(), 'open');
+  tapScore('Elbow', 0);
+  assertEqual(mark(), '1/2 scored');
+  tapScore('Energy', 4);
+  assertEqual(mark(), 'done');
+  tapScore('Energy', 4);
+  assertEqual(mark(), '1/2 scored', 'cleared again');
+  shownDate = null;
+});
+
+test('a past check-in stays done when a new item is tracked later', () => {
+  open(yesterday, ['Elbow']);
+  toggleScore(formatIsoDate(yesterday), 'Elbow', '1');
+  trackItem('Knee');
+  assertEqual([mark(), isOpen()], ['done', false]);
   shownDate = null;
 });
 
